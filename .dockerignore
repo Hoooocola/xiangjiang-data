@@ -1,0 +1,10 @@
+.git
+.next
+.data
+.env*
+node_modules
+*.db*
+*.sqlite*
+*.key
+*.pem
+*.log
