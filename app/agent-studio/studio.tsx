@@ -10,27 +10,21 @@ import {
   ScanSearch,
   ChartNoAxesCombined,
   Box,
-  ChevronRight,
   CloudCheck,
   History,
-  Upload,
   Download,
   Settings2,
   BookOpen,
   FlaskConical,
-  FileCode2,
   Copy,
   Maximize2,
   Minimize2,
   Play,
-  ArrowUp,
   Plus,
   X,
-  Menu,
   Save,
   ArrowUpRight,
   Trash2,
-  UserRound,
   RotateCcw,
   Check,
   SlidersHorizontal,
@@ -48,8 +42,18 @@ import {
 } from "@/src/agent-studio/training";
 import { Accounts } from "./accounts";
 import { Appearance, ThemeButton } from "./theme";
-import { Terrain } from "./terrain";
+import { demoSession } from "./demo";
+import { lineDiff } from "@/src/agent-studio/diff";
+import {
+  ChevronDown,
+  ArrowRight,
+  Sparkles,
+  Pencil,
+  GripHorizontal,
+} from "lucide-react";
+import { Terrain, Floating } from "./terrain";
 import "./studio.css";
+import "./canvas.css";
 
 const icons = [
   ShieldCheck,
@@ -109,16 +113,36 @@ export default function Studio() {
     </Appearance>
   );
 }
+export function Demo() {
+  return (
+    <Appearance>
+      <Training
+        demo
+        user={{
+          id: "preview",
+          name: "本地预览",
+          admin: true,
+          grants: [],
+          enabled: true,
+        }}
+        controls={<a href="/agent-studio">打开团队登录</a>}
+      />
+    </Appearance>
+  );
+}
 function Training({
+  demo = false,
   user,
   controls,
 }: {
   user: Member;
+  demo?: boolean;
   controls: React.ReactNode;
 }) {
+  const [load] = useState(() => (demo ? demoSession() : request));
   const [profile, configure] = useState<Personal | null>(null);
   const [index, select] = useState(() =>
-    user.admin ? 0 : agents.findIndex(([id]) => user.grants.includes(id)),
+    user.admin ? 2 : agents.findIndex(([id]) => user.grants.includes(id)),
   );
   const [open, setOpen] = useState(false);
   const [dirty, mark] = useState(false);
@@ -150,7 +174,7 @@ function Training({
   }, [dirty]);
   return (
     <div
-      className="training"
+      className="training atlas"
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
           setOpen(false);
@@ -213,6 +237,8 @@ function Training({
           key={agent[0]}
           {...{
             agent,
+            demo,
+            load,
             Icon,
             dirty,
             mark,
@@ -229,6 +255,8 @@ function Training({
   );
 }
 function WorkspaceView({
+  demo,
+  load,
   agent,
   Icon,
   dirty,
@@ -244,6 +272,8 @@ function WorkspaceView({
   profile: Personal | null;
   configure: (profile: Personal | null) => void;
   agent: Agent;
+  demo: boolean;
+  load: typeof request;
   Icon: typeof ShieldCheck;
   dirty: boolean;
   mark: (v: boolean) => void;
@@ -255,11 +285,62 @@ function WorkspaceView({
   const [state, setState] = useState<Workspace>();
   const model = profile?.model;
   const mode = profile ? "model" : "local";
-  const [tab, show] = useState(0);
   const [dialog, modal] = useState("");
   const [expanded, expand] = useState(false);
-  const [prompt, ask] = useState("");
-  const [selected, choose] = useState("");
+  const [tab, show] = useState(-1);
+  const [debug, debugging] = useState(false);
+  const [card, pick] = useState(demo && id === "resources" ? 1 : -1);
+  const [filter, search] = useState("");
+  const [undo, backup] = useState<{ before: string; after: string } | null>(
+    null,
+  );
+  const [pulse, flash] = useState(false);
+  useEffect(() => {
+    if (!pulse) return;
+    const t = setTimeout(() => flash(false), 1250);
+    return () => clearTimeout(t);
+  }, [pulse]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        if (!dialog && !document.querySelector("dialog[open],aside.shown")) {
+          search("");
+          modal("常用操作");
+        } else if (dialog === "常用操作") modal("");
+      }
+      if (e.key === "Escape" && !dialog) {
+        if (expanded) expand(false);
+        else if (debug) debugging(false);
+        else if (tab !== -1) show(-1);
+        else pick(-1);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [dialog, debug, expanded, tab]);
+  function panel(n: number) {
+    show(n);
+    expand(false);
+    if (innerWidth <= 760 && n >= 0) {
+      debugging(false);
+      pick(-1);
+    }
+  }
+  function viewRun() {
+    debugging(true);
+    pick(-1);
+    expand(false);
+    if (innerWidth <= 760) show(-1);
+  }
+  function evidence(i: number) {
+    pick(i);
+    debugging(false);
+    if (innerWidth <= 760) show(-1);
+  }
+
+  const [prompt, ask] = useState(demo ? (agent[6] as string) : "");
+  const [selected, choose] = useState(demo ? "sample" : "");
   const [message, notify] = useState("");
   const [error, fail] = useState("");
   const [working, work] = useState("");
@@ -272,7 +353,7 @@ function WorkspaceView({
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let ignore = false;
-    request(id)
+    load(id)
       .then((result) => {
         if (!ignore) {
           setState(result.state);
@@ -284,7 +365,7 @@ function WorkspaceView({
     return () => {
       ignore = true;
     };
-  }, [id]);
+  }, [id, load]);
   useEffect(() => {
     if (message) {
       const timer = setTimeout(() => notify(""), 2600);
@@ -296,12 +377,12 @@ function WorkspaceView({
     else dialogRef.current?.close();
   }, [dialog]);
   useEffect(() => {
-    if (!state || dirty || busy || dialog) return;
+    if (demo || !state || dirty || busy || dialog) return;
     let stopped = false;
     const refresh = async () => {
       if (document.hidden) return;
       try {
-        const result = await request(id);
+        const result = await load(id);
         if (!stopped && result.state.revision > state.revision)
           setState(result.state);
       } catch (e) {
@@ -315,7 +396,7 @@ function WorkspaceView({
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [id, state, dirty, busy, dialog]);
+  }, [id, state, dirty, busy, dialog, load, demo]);
   if (!state)
     return (
       <div className="loading">
@@ -349,6 +430,11 @@ function WorkspaceView({
       )
     )
       return;
+    if (action === "run") {
+      viewRun();
+      flash(true);
+    }
+    if (action === "batch") flash(true);
     lock(true);
     work(action);
     fail("");
@@ -356,7 +442,7 @@ function WorkspaceView({
       let data = current;
       if (dirty || action === "save") {
         data = (
-          await request(id, {
+          await load(id, {
             account: user.id,
             action: "save",
             revision: data.revision,
@@ -368,7 +454,7 @@ function WorkspaceView({
       }
       if (action !== "save") {
         data = (
-          await request(id, {
+          await load(id, {
             account: user.id,
             action,
             revision: data.revision,
@@ -383,6 +469,11 @@ function WorkspaceView({
       if (action === "run") {
         choose(data.runs[0].id);
         ask("");
+        notify(
+          data.runs[0].error
+            ? "调试失败"
+            : "调试完成 · 命中 " + data.runs[0].hits.length + " 段",
+        );
       } else if (action === "batch") {
         choose(data.runs[0].id);
         notify("评测完成");
@@ -392,7 +483,7 @@ function WorkspaceView({
             {
               save: "草稿已保存",
               activate: "已切换发布版本",
-              publish: "已发布到团队工作区",
+              publish: demo ? "示例版本已保存至本页" : "已发布到团队工作区",
               review: "标注已保存",
             } as Record<string, string>
           )[action],
@@ -406,6 +497,7 @@ function WorkspaceView({
     }
   }
   function selectRun(r: Run) {
+    viewRun();
     choose(r.id);
     close();
     expand(false);
@@ -456,100 +548,157 @@ function WorkspaceView({
     if (draft.skill.length + example.length > 16000)
       return fail("技能超出 16000 字符，请先精简内容。");
     change({ skill: draft.skill + example });
-    show(0);
+    panel(0);
     notify("案例已加入 Skill 草稿");
   }
+  function addRule(rule: string) {
+    if (draft.skill.includes(rule)) {
+      notify("草稿已包含这条规则");
+      return;
+    }
+    const after = draft.skill.trimEnd() + "\n" + rule;
+    if (after.length > 16000) {
+      fail("技能超出字数限制");
+      return;
+    }
+    backup({ before: draft.skill, after });
+    change({ skill: after });
+    panel(0);
+    notify("已加入草稿，保存后生效");
+    requestAnimationFrame(() => {
+      const field = document.querySelector<HTMLTextAreaElement>(
+        'textarea[name="skill"]',
+      );
+      if (field) {
+        field.focus();
+        field.setSelectionRange(after.length - rule.length, after.length);
+        field.scrollTop = field.scrollHeight;
+      }
+    });
+  }
+  const actions: [string, () => void][] = [
+    ...tabs.map((t, i): [string, () => void] => [t, () => panel(i)]),
+    ["调试预览", viewRun],
+    ["执行记录", () => modal("执行记录")],
+    ["个人模型", () => modal("调试设置")],
+    ["保存草稿", () => send("save")],
+    ["导入与导出", () => modal("导入与导出")],
+    [
+      "沉浸编辑",
+      () => {
+        panel(0);
+        expand(true);
+      },
+    ],
+    ["切换 Agent", menu],
+  ];
+  if (user.admin)
+    actions.push(
+      ["负责人备注", () => modal("工作区设置")],
+      ["发布版本", () => modal("发布版本")],
+    );
   const caseItem = draft.cases[editing];
   const material = draft.knowledge[editing];
   return (
     <>
       <header>
-        <button className="mobile" aria-label="打开导航" onClick={menu}>
-          <Menu />
-        </button>
-        <span className="crumb">团队工作区</span>
-        <ChevronRight />
-        <strong>{name} Agent</strong>
-        <div className="grow" />
-        {status}
-        <ThemeButton />
+        <b>湘江数据代理训练台</b>
         <button
-          className="outline"
-          disabled={busy}
-          onClick={() => send("save")}
+          className="mobile switcher"
+          aria-label="打开导航"
+          onClick={menu}
         >
-          <Save />
-          保存草稿
+          {name} Agent <ChevronDown />
         </button>
+        <div className="grow" />
+        {dirty && status}
+        {demo && (
+          <span className="demoFlag" title="数据仅保留到刷新前">
+            本地预览
+          </span>
+        )}
+        <button
+          className="quick"
+          title="常用操作"
+          onClick={() => {
+            search("");
+            modal("常用操作");
+          }}
+        >
+          ⌘ K
+        </button>
+        <ThemeButton />
         {user.admin && (
           <button
             className="primary"
             disabled={busy}
             onClick={() => modal("发布版本")}
           >
-            <Upload />
-            发布版本
+            发布
           </button>
         )}
       </header>
       {!dialog && problem}
-      <div className="desk">
-        <div className="headline">
-          <div className="avatar">
-            <Icon />
-          </div>
-          <div>
-            <h1>
-              {name} Agent{" "}
-              <small>{state.active ? "已发布 v" + state.active : "草稿"}</small>
-            </h1>
-            <p>{summary}</p>
-          </div>
-          <div className="grow" />
-          <button
-            className="outline"
-            disabled={busy}
-            onClick={() => modal("调试设置")}
-          >
-            <Settings2 />
-            个人模型
-          </button>
-          {user.admin && (
-            <button
-              className="owner"
-              disabled={busy}
-              onClick={() => modal("工作区设置")}
-            >
-              <UserRound />
-              {draft.owner || "负责人备注"}
+      <div className={"world" + (expanded ? " focus" : "")}>
+        <Terrain
+          demo={demo}
+          agent={id}
+          run={run}
+          card={card}
+          pick={evidence}
+          draft={draft}
+          insert={addRule}
+          working={working === "run" || working === "batch" || pulse}
+          busy={busy}
+        />
+        {tab < 0 && (
+          <div className="rules">
+            <button className="ruleTitle" onClick={() => panel(0)}>
+              <strong>研究规则</strong>
+              <Pencil />
             </button>
-          )}
-        </div>
-        <div className="tabs">
-          {tabs.map((label, i) => {
-            const Symbol = tabIcons[i];
-            return (
-              <button
-                key={label}
-                aria-pressed={tab === i}
-                onClick={() => {
-                  show(i);
-                  expand(false);
-                }}
-              >
-                <Symbol />
-                {label}
-              </button>
-            );
-          })}
-        </div>
-        <div className={"panes " + (expanded ? "wide" : "")}>
-          <section className="panel left">
+            <button
+              className="ruleBody"
+              title={summary}
+              onClick={() => panel(0)}
+            >
+              {draft.skill
+                .split("\n")
+                .filter((x) => x.trim() && !x.startsWith("#"))
+                .slice(0, 2)
+                .join("\n") || summary}
+            </button>
+            <div className="shortcuts">
+              {tabs.slice(1).map((t, i) => {
+                const S = tabIcons[i + 1];
+                return (
+                  <button title={t} key={t} onClick={() => panel(i + 1)}>
+                    <S />
+                    {["资料", "评测", "版本"][i]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {tab >= 0 && (
+          <Floating side="left" full={expanded}>
+            {tab > 0 && (
+              <div className="bar">
+                <GripHorizontal />
+                <strong>{tabs[tab]}</strong>
+                <div className="grow" />
+                <button aria-label="关闭面板" onClick={() => panel(-1)}>
+                  <X />
+                </button>
+              </div>
+            )}
             {tab === 0 ? (
               <>
                 <div className="bar">
-                  <FileCode2 />
+                  <GripHorizontal />
                   <strong translate="no">SKILL.md</strong>
+                  <small>{dirty ? "未保存" : "草稿"}</small>
                   <div className="grow" />
                   <button
                     aria-label="复制技能"
@@ -568,6 +717,9 @@ function WorkspaceView({
                     onClick={() => expand(!expanded)}
                   >
                     {expanded ? <Minimize2 /> : <Maximize2 />}
+                  </button>
+                  <button onClick={() => panel(-1)} aria-label="关闭编辑器">
+                    <X />
                   </button>
                 </div>
                 <div className="code">
@@ -598,12 +750,31 @@ function WorkspaceView({
                   />
                 </div>
                 <footer>
-                  <span>Markdown</span>
+                  {undo?.after === draft.skill && (
+                    <button
+                      disabled={busy}
+                      onClick={() => {
+                        change({ skill: undo.before });
+                        backup(null);
+                      }}
+                    >
+                      <RotateCcw />
+                      撤销
+                    </button>
+                  )}
                   <span>{draft.skill.length.toLocaleString()} 字符</span>
                   <div className="grow" />
                   <button disabled={busy} onClick={() => modal("导入与导出")}>
                     <FolderInput />
                     导入 / 导出
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => send("save")}
+                  >
+                    <Save />
+                    保存草稿
                   </button>
                 </footer>
               </>
@@ -788,6 +959,19 @@ function WorkspaceView({
                         </p>
                         {v.note}
                         <details>
+                          <summary>对比 Skill 草稿</summary>
+                          <pre className="comparison">
+                            {lineDiff(v.config.skill, draft.skill).map(
+                              (d, i) => (
+                                <span key={i} data-sign={d.sign}>
+                                  {d.sign} {d.text}
+                                  {"\n"}
+                                </span>
+                              ),
+                            )}
+                          </pre>
+                        </details>
+                        <details>
                           <summary>查看配置</summary>
                           <pre>{v.config.skill}</pre>
                           <p>
@@ -827,7 +1011,7 @@ function WorkspaceView({
                             onClick={() => {
                               if (confirm("覆盖当前草稿？保存后生效。")) {
                                 change(v.config);
-                                show(0);
+                                panel(0);
                               }
                             }}
                           >
@@ -852,186 +1036,226 @@ function WorkspaceView({
                 )}
               </div>
             )}
-          </section>
-          {!expanded && (
-            <section className="panel right">
-              <div className="bar">
-                <Play />
-                <strong>调试预览</strong>
-                <div className="grow" />
-                <button
-                  title="执行记录"
-                  aria-label="执行记录"
-                  disabled={busy}
-                  onClick={() => modal("执行记录")}
-                >
-                  <History />
-                </button>
-                <button
-                  title="调试设置"
-                  aria-label="调试设置"
-                  disabled={busy}
-                  onClick={() => modal("调试设置")}
-                >
-                  <Settings2 />
-                </button>
+          </Floating>
+        )}
+        {!expanded && debug && (
+          <Floating side="right">
+            <div className="bar">
+              <Play />
+              <strong>调试预览</strong>
+              <div className="grow" />
+              <button
+                title="执行记录"
+                aria-label="执行记录"
+                disabled={busy}
+                onClick={() => modal("执行记录")}
+              >
+                <History />
+              </button>
+              <button
+                title="调试设置"
+                aria-label="调试设置"
+                disabled={busy}
+                onClick={() => modal("调试设置")}
+              >
+                <Settings2 />
+              </button>
+              <button aria-label="关闭调试" onClick={() => debugging(false)}>
+                <X />
+              </button>
+            </div>
+            {working === "run" || working === "batch" ? (
+              <div role="status" className="welcome">
+                <Icon />
+                正在{working === "batch" ? "评测" : "调试"}…
               </div>
-              {working === "run" || working === "batch" ? (
-                <div role="status" className="welcome">
-                  <Terrain />
-                  正在{working === "batch" ? "评测" : "调试"}…
-                </div>
-              ) : run ? (
-                <div className="scroll output">
-                  <div className="row">
-                    <small>
-                      {run.author} · {when(run.date)}
-                    </small>
-                    <button onClick={() => choose("")}>
-                      <Plus />
-                      新调试
-                    </button>
-                  </div>
-                  <div className="bubble">{run.question}</div>
-                  <b>
-                    {run.mode} · {run.version}
-                  </b>
-                  <pre>{run.error || run.answer}</pre>
-                  {run.grade && (
-                    <p>
-                      {run.grade.pass ? "关键词检查通过" : "未通过"}{" "}
-                      {run.grade.missing.length > 0 &&
-                        "缺少 " + run.grade.missing.join("、")}{" "}
-                      {run.grade.violations.length > 0 &&
-                        "命中禁用词 " + run.grade.violations.join("、")}
-                    </p>
-                  )}
-                  <details>
-                    <summary>命中片段 · {run.hits.length}</summary>
-                    {run.hits.map((hit, i) => (
-                      <article key={i}>
-                        {hit.url ? (
-                          <a target="_blank" rel="noreferrer" href={hit.url}>
-                            {hit.title}
-                          </a>
-                        ) : (
-                          hit.title
-                        )}
-                        <p>{hit.excerpt}</p>
-                      </article>
-                    ))}
-                  </details>
-                  {run.note && (
-                    <>
-                      <p>标注 · {run.note}</p>
-                      <button
-                        className="outline"
-                        disabled={busy}
-                        onClick={() => applyReview(run)}
-                      >
-                        <Plus />
-                        加入 Skill 草稿
-                      </button>
-                    </>
-                  )}
-                  <div className="row">
-                    <button
-                      disabled={busy}
-                      onClick={() => question(run.question)}
-                    >
-                      <RotateCcw />
-                      重试问题
-                    </button>
-                    {run.error && run.mode !== "本地检索" && (
-                      <button
-                        disabled={busy}
-                        className="outline"
-                        onClick={() => modal("调试设置")}
-                      >
-                        <Settings2 />
-                        检查模型设置
-                      </button>
-                    )}
-                    {!run.error && (
-                      <button
-                        disabled={busy}
-                        className="outline"
-                        onClick={() => modal("人工标注")}
-                      >
-                        <SquarePen />
-                        {run.review || "标注结果"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="welcome">
-                  <Terrain />
-                  <h2>调试{name} Agent</h2>
-                  <p>选择示例，或输入自己的研究问题</p>
-                  {agent.slice(6, 8).map((q) => (
-                    <button
-                      className="sample"
-                      disabled={busy}
-                      key={q}
-                      onClick={() => question(q)}
-                    >
-                      {q}
-                      <ArrowUpRight />
-                    </button>
-                  ))}
-                </div>
-              )}
-              <div className="composer">
-                <textarea
-                  ref={input}
-                  readOnly={busy}
-                  value={prompt}
-                  maxLength={800}
-                  onChange={(e) => ask(e.target.value)}
-                  placeholder="输入研究问题…"
-                  name="question"
-                  autoComplete="off"
-                  aria-label="测试问题"
-                  onKeyDown={(e) => {
-                    if (
-                      e.key === "Enter" &&
-                      !e.shiftKey &&
-                      !e.nativeEvent.isComposing
-                    ) {
-                      e.preventDefault();
-                      if (prompt.trim()) send("run", { question: prompt });
-                    }
-                  }}
-                />
+            ) : run ? (
+              <div className="scroll output">
                 <div className="row">
-                  <button disabled={busy} onClick={() => modal("调试设置")}>
-                    <i className="statusdot" />
-                    {mode === "local" ? "本地检索" : model}
-                    <ChevronRight />
-                  </button>
-                  <button
-                    className="primary send"
-                    aria-label="发送"
-                    disabled={busy || !prompt.trim()}
-                    onClick={() => send("run", { question: prompt })}
-                  >
-                    <ArrowUp />
+                  <small>
+                    {run.author || "示例"} · {when(run.date)}
+                  </small>
+                  <button onClick={() => choose("")}>
+                    <Plus />
+                    新调试
                   </button>
                 </div>
+                <div className="bubble">{run.question}</div>
+                <b>
+                  {run.mode} · {run.version}
+                </b>
+                <pre>{run.error || run.answer}</pre>
+                {run.grade && (
+                  <p>
+                    {run.grade.pass ? "关键词检查通过" : "未通过"}{" "}
+                    {run.grade.missing.length > 0 &&
+                      "缺少 " + run.grade.missing.join("、")}{" "}
+                    {run.grade.violations.length > 0 &&
+                      "命中禁用词 " + run.grade.violations.join("、")}
+                  </p>
+                )}
+                <details>
+                  <summary>命中片段 · {run.hits.length}</summary>
+                  {run.hits.map((hit, i) => (
+                    <article key={i}>
+                      {hit.url ? (
+                        <a target="_blank" rel="noreferrer" href={hit.url}>
+                          {hit.title}
+                        </a>
+                      ) : (
+                        hit.title
+                      )}
+                      <p>{hit.excerpt}</p>
+                      <button className="outline" onClick={() => evidence(i)}>
+                        查看片段 <ArrowUpRight />
+                      </button>
+                    </article>
+                  ))}
+                </details>
+                {run.note && (
+                  <>
+                    <p>标注 · {run.note}</p>
+                    <button
+                      className="outline"
+                      disabled={busy}
+                      onClick={() => applyReview(run)}
+                    >
+                      <Plus />
+                      加入 Skill 草稿
+                    </button>
+                  </>
+                )}
+                <div className="row">
+                  <button
+                    disabled={busy}
+                    onClick={() => question(run.question)}
+                  >
+                    <RotateCcw />
+                    重试问题
+                  </button>
+                  {run.error && run.mode !== "本地检索" && (
+                    <button
+                      disabled={busy}
+                      className="outline"
+                      onClick={() => modal("调试设置")}
+                    >
+                      <Settings2 />
+                      检查模型设置
+                    </button>
+                  )}
+                  {!run.error && (
+                    <button
+                      disabled={busy}
+                      className="outline"
+                      onClick={() => modal("人工标注")}
+                    >
+                      <SquarePen />
+                      {run.review || "标注结果"}
+                    </button>
+                  )}
+                </div>
               </div>
-              <small className="hint">
-                {mode === "local"
-                  ? "仅检索知识库 · 运行 Skill 需切换到模型模式"
-                  : "使用草稿与命中资料调用模型"}
-              </small>
-            </section>
-          )}
+            ) : (
+              <div className="welcome">
+                <Icon />
+                <h2>调试{name} Agent</h2>
+                <p>选择示例，或输入自己的研究问题</p>
+                {agent.slice(6, 8).map((q) => (
+                  <button
+                    className="sample"
+                    disabled={busy}
+                    key={q}
+                    onClick={() => question(q)}
+                  >
+                    {q}
+                    <ArrowUpRight />
+                  </button>
+                ))}
+              </div>
+            )}
+          </Floating>
+        )}
+        {!expanded && (
+          <div className="dock">
+            <button
+              aria-label="调试预览"
+              title="调试预览"
+              onClick={() => (debug ? debugging(false) : viewRun())}
+            >
+              <Sparkles />
+            </button>
+            <textarea
+              name="question"
+              ref={input}
+              maxLength={800}
+              aria-label="测试问题"
+              autoComplete="off"
+              rows={1}
+              placeholder={agent[6]}
+              value={prompt}
+              readOnly={busy}
+              onChange={(e) => ask(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  if (prompt.trim()) send("run", { question: prompt });
+                }
+              }}
+            />
+            <button
+              className="provider"
+              title="个人模型"
+              onClick={() => modal("调试设置")}
+            >
+              {model || "本地检索"} <ChevronDown />
+            </button>
+            <button
+              className="hitcount"
+              onClick={() => {
+                if (run?.hits.length) {
+                  evidence((card + 1) % run.hits.length);
+                } else viewRun();
+              }}
+            >
+              {working === "run"
+                ? "调试中…"
+                : run
+                  ? "命中 " + run.hits.length + " 段"
+                  : "调试"}
+            </button>
+            <button
+              className="primary launch"
+              aria-label="发送"
+              title="运行调试"
+              disabled={busy || !prompt.trim()}
+              onClick={() => send("run", { question: prompt })}
+            >
+              <ArrowRight />
+            </button>
+          </div>
+        )}
+        <div className="phoneTabs">
+          <button onClick={() => panel(0)}>编辑</button>
+          <button onClick={() => panel(1)}>资料</button>
+          <button
+            onClick={() => {
+              panel(-1);
+              pick(-1);
+              debugging(false);
+            }}
+          >
+            地形
+          </button>
+          <button onClick={viewRun}>调试</button>
         </div>
       </div>
       {message && (
         <div className="toast" role="status">
-          <Check />
+          {message !== "调试失败" && <Check />}
           {message}
         </div>
       )}
@@ -1047,6 +1271,35 @@ function WorkspaceView({
           </button>
         </div>
         {problem}
+        {dialog === "常用操作" && (
+          <>
+            <label>
+              搜索操作
+              <input
+                autoFocus
+                placeholder="输入功能名称…"
+                value={filter}
+                onChange={(e) => search(e.target.value)}
+              />
+            </label>
+            {actions
+              .filter(([label]) =>
+                label.toLowerCase().includes(filter.trim().toLowerCase()),
+              )
+              .map(([t, act]) => (
+                <button
+                  key={t}
+                  className="log"
+                  onClick={() => {
+                    close();
+                    act();
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+          </>
+        )}
         {dialog === "执行记录" && (
           <>
             {!state.runs.length && <p>还没有执行记录</p>}
@@ -1054,7 +1307,7 @@ function WorkspaceView({
               <button className="log" key={r.id} onClick={() => selectRun(r)}>
                 {r.question}
                 <small>
-                  {r.author} · {when(r.date)} · {r.mode} ·{" "}
+                  {r.author || "示例"} · {when(r.date)} · {r.mode} ·{" "}
                   {r.batch ? "评测" : "调试"} ·{" "}
                   {r.error ? "出错" : r.review || "待标注"}
                 </small>
@@ -1062,7 +1315,13 @@ function WorkspaceView({
             ))}
           </>
         )}
-        {dialog === "调试设置" && (
+        {dialog === "调试设置" && demo && (
+          <p>
+            示例仅使用浏览器内的本地检索。刷新将重置示例数据。请在
+            <a href="/agent-studio">登录团队工作区</a>后配置个人模型。
+          </p>
+        )}
+        {dialog === "调试设置" && !demo && (
           <PersonalModel
             profile={profile}
             apply={(value) => {
@@ -1092,187 +1351,199 @@ function WorkspaceView({
             </label>
           </>
         )}
-        {dialog && !["调试设置", "执行记录", "导入与导出"].includes(dialog) && (
-          <form
-            autoComplete="off"
-            key={dialog}
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = new FormData(event.currentTarget);
-              const get = (field: string) =>
-                String(form.get(field) || "").trim();
-              if (dialog === "发布版本")
-                return void send("publish", { note: draftNote });
-              if (dialog === "人工标注")
-                return void send("review", {
-                  runId: run?.id,
-                  review: get("review"),
-                  note: get("note"),
-                });
-              if (dialog === "工作区设置") change({ owner: get("owner") });
-              if (dialog === "编辑资料") {
-                const knowledge = [...draft.knowledge];
-                knowledge[editing < 0 ? knowledge.length : editing] = {
-                  title: get("title"),
-                  url: get("url"),
-                  body: fileBody,
-                };
-                if (!configSchema.safeParse({ ...draft, knowledge }).success)
-                  return fail(
-                    "请填写标题、有效网址或正文。上限 50 份，每份 4 万字。",
-                  );
-                change({ knowledge });
-              }
-              if (dialog === "编辑评测题") {
-                const item = testCase.safeParse({
-                  question: get("question"),
-                  required: get("required"),
-                  forbidden: get("forbidden"),
-                });
-                if (!item.success || (editing < 0 && draft.cases.length >= 30))
-                  return fail("请填写问题和至少一项检测词，最多 30 题。");
-                const cases = [...draft.cases];
-                cases[editing < 0 ? cases.length : editing] = item.data;
-                change({ cases });
-              }
-              close();
-            }}
-          >
-            {dialog === "工作区设置" && (
-              <label>
-                负责人备注（访问权限请在团队管理中分配）
-                <input
-                  name="owner"
-                  maxLength={50}
-                  defaultValue={draft.owner}
-                  placeholder="输入同事姓名或昵称…"
-                />
-              </label>
-            )}
-            {dialog === "发布版本" && (
-              <>
-                <p>
-                  保存当前草稿并发布 v{state.versions.length + 1}，包括{" "}
-                  {draft.knowledge.length} 份资料和 {draft.cases.length}{" "}
-                  道题。发布范围为团队工作区。
-                </p>
+        {dialog &&
+          !["调试设置", "执行记录", "导入与导出", "常用操作"].includes(
+            dialog,
+          ) && (
+            <form
+              autoComplete="off"
+              key={dialog}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = new FormData(event.currentTarget);
+                const get = (field: string) =>
+                  String(form.get(field) || "").trim();
+                if (dialog === "发布版本")
+                  return void send("publish", { note: draftNote });
+                if (dialog === "人工标注")
+                  return void send("review", {
+                    runId: run?.id,
+                    review: get("review"),
+                    note: get("note"),
+                  });
+                if (dialog === "工作区设置") change({ owner: get("owner") });
+                if (dialog === "编辑资料") {
+                  const knowledge = [...draft.knowledge];
+                  knowledge[editing < 0 ? knowledge.length : editing] = {
+                    title: get("title"),
+                    url: get("url"),
+                    body: fileBody,
+                  };
+                  if (!configSchema.safeParse({ ...draft, knowledge }).success)
+                    return fail(
+                      "请填写标题、有效网址或正文。上限 50 份，每份 4 万字。",
+                    );
+                  change({ knowledge });
+                }
+                if (dialog === "编辑评测题") {
+                  const item = testCase.safeParse({
+                    question: get("question"),
+                    required: get("required"),
+                    forbidden: get("forbidden"),
+                  });
+                  if (
+                    !item.success ||
+                    (editing < 0 && draft.cases.length >= 30)
+                  )
+                    return fail("请填写问题和至少一项检测词，最多 30 题。");
+                  const cases = [...draft.cases];
+                  cases[editing < 0 ? cases.length : editing] = item.data;
+                  change({ cases });
+                }
+                close();
+              }}
+            >
+              {dialog === "工作区设置" && (
                 <label>
-                  版本说明
-                  <textarea
-                    name="versionNote"
-                    value={draftNote}
-                    maxLength={1000}
-                    onChange={(e) => note(e.target.value)}
-                    placeholder="记录这次修改和评测情况…"
-                  />
-                </label>
-              </>
-            )}
-            {dialog === "人工标注" && (
-              <>
-                <label>
-                  评价
-                  <select name="review" defaultValue={run?.review || "需修正"}>
-                    <option>需修正</option>
-                    <option>通过</option>
-                    <option>优秀</option>
-                  </select>
-                </label>
-                <label>
-                  修正意见或参考答案
-                  <textarea
-                    name="note"
-                    maxLength={1000}
-                    defaultValue={run?.note}
-                  />
-                </label>
-              </>
-            )}
-            {dialog === "编辑资料" && (
-              <>
-                <label>
-                  资料名称
+                  负责人备注（访问权限请在团队管理中分配）
                   <input
-                    required
-                    name="title"
-                    maxLength={120}
-                    defaultValue={material?.title}
+                    name="owner"
+                    maxLength={50}
+                    defaultValue={draft.owner}
+                    placeholder="输入同事姓名或昵称…"
                   />
                 </label>
-                <label>
-                  来源网址
-                  <input
-                    spellCheck={false}
-                    type="url"
-                    name="url"
-                    defaultValue={material?.url}
-                  />
-                </label>
-                <label>
-                  导入文本
-                  <input
-                    type="file"
-                    name="document"
-                    accept=".txt,.md"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (f) {
-                        if (f.size > 160000)
-                          return fail("文件过大，请分段导入。");
-                        loadBody(await f.text());
-                      }
-                    }}
-                  />
-                </label>
-                <label>
-                  原文摘录
-                  <textarea
-                    rows={7}
-                    name="excerpt"
-                    value={fileBody}
-                    onChange={(e) => loadBody(e.target.value)}
-                  />
-                </label>
-              </>
-            )}
-            {dialog === "编辑评测题" && (
-              <>
-                <label>
-                  问题
-                  <textarea
-                    name="question"
-                    required
-                    maxLength={800}
-                    defaultValue={caseItem?.question}
-                  />
-                </label>
-                <label>
-                  必含词（逗号分隔）
-                  <input
-                    name="required"
-                    maxLength={500}
-                    defaultValue={caseItem?.required}
-                  />
-                </label>
-                <label>
-                  禁用词（逗号分隔）
-                  <input
-                    name="forbidden"
-                    maxLength={500}
-                    defaultValue={caseItem?.forbidden}
-                  />
-                </label>
-              </>
-            )}
-            <button className="primary" disabled={busy}>
-              {dialog === "发布版本"
-                ? "确认发布"
-                : dialog === "人工标注"
-                  ? "保存标注"
-                  : "应用到草稿"}
-            </button>
-          </form>
-        )}
+              )}
+              {dialog === "发布版本" && (
+                <>
+                  <p>
+                    保存当前草稿并发布 v{state.versions.length + 1}，包括{" "}
+                    {draft.knowledge.length} 份资料和 {draft.cases.length}{" "}
+                    道题。
+                    {demo
+                      ? "仅当前预览页有效，刷新后重置。"
+                      : "发布范围为团队工作区。"}
+                  </p>
+                  <label>
+                    版本说明
+                    <textarea
+                      name="versionNote"
+                      value={draftNote}
+                      maxLength={1000}
+                      onChange={(e) => note(e.target.value)}
+                      placeholder="记录这次修改和评测情况…"
+                    />
+                  </label>
+                </>
+              )}
+              {dialog === "人工标注" && (
+                <>
+                  <label>
+                    评价
+                    <select
+                      name="review"
+                      defaultValue={run?.review || "需修正"}
+                    >
+                      <option>需修正</option>
+                      <option>通过</option>
+                      <option>优秀</option>
+                    </select>
+                  </label>
+                  <label>
+                    修正意见或参考答案
+                    <textarea
+                      name="note"
+                      maxLength={1000}
+                      defaultValue={run?.note}
+                    />
+                  </label>
+                </>
+              )}
+              {dialog === "编辑资料" && (
+                <>
+                  <label>
+                    资料名称
+                    <input
+                      required
+                      name="title"
+                      maxLength={120}
+                      defaultValue={material?.title}
+                    />
+                  </label>
+                  <label>
+                    来源网址
+                    <input
+                      spellCheck={false}
+                      type="url"
+                      name="url"
+                      defaultValue={material?.url}
+                    />
+                  </label>
+                  <label>
+                    导入文本
+                    <input
+                      type="file"
+                      name="document"
+                      accept=".txt,.md"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (f) {
+                          if (f.size > 160000)
+                            return fail("文件过大，请分段导入。");
+                          loadBody(await f.text());
+                        }
+                      }}
+                    />
+                  </label>
+                  <label>
+                    原文摘录
+                    <textarea
+                      rows={7}
+                      name="excerpt"
+                      value={fileBody}
+                      onChange={(e) => loadBody(e.target.value)}
+                    />
+                  </label>
+                </>
+              )}
+              {dialog === "编辑评测题" && (
+                <>
+                  <label>
+                    问题
+                    <textarea
+                      name="question"
+                      required
+                      maxLength={800}
+                      defaultValue={caseItem?.question}
+                    />
+                  </label>
+                  <label>
+                    必含词（逗号分隔）
+                    <input
+                      name="required"
+                      maxLength={500}
+                      defaultValue={caseItem?.required}
+                    />
+                  </label>
+                  <label>
+                    禁用词（逗号分隔）
+                    <input
+                      name="forbidden"
+                      maxLength={500}
+                      defaultValue={caseItem?.forbidden}
+                    />
+                  </label>
+                </>
+              )}
+              <button className="primary" disabled={busy}>
+                {dialog === "发布版本"
+                  ? "确认发布"
+                  : dialog === "人工标注"
+                    ? "保存标注"
+                    : "应用到草稿"}
+              </button>
+            </form>
+          )}
       </dialog>
     </>
   );

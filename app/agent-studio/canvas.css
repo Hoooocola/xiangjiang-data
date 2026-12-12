@@ -1,0 +1,869 @@
+.training.atlas {
+  --glass: #191d27f2;
+  --hair: #ffffff33;
+  --dots: #8da9fa29;
+  --sky: #10141d;
+  --lift: 0 12px 42px #0207133d;
+  --button: #a4adff;
+  --on: #11142a;
+  display: block;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  & main {
+    height: 100%;
+    position: relative;
+  }
+  & aside {
+    display: none;
+  }
+  & aside.shown {
+    display: flex;
+    position: absolute;
+    inset: 54px auto auto 16px;
+    z-index: 32;
+    width: 255px;
+    max-height: calc(100dvh - 65px);
+    border: 1px solid var(--hair);
+    border-radius: 12px;
+    box-shadow: var(--lift);
+    background: var(--glass);
+  }
+  & .shade {
+    position: fixed;
+    inset: 0;
+    z-index: 31;
+    background: #06091a50;
+  }
+  & aside .wordmark {
+    display: none;
+  }
+  & .groupName {
+    margin-top: 15px;
+  }
+  & header {
+    height: 54px;
+    padding: 0 22px;
+    background: var(--sky);
+    border-color: var(--hair);
+    gap: 13px;
+    color: var(--ink);
+  }
+  & header b {
+    font-size: 17px;
+    letter-spacing: 0.025em;
+    border-right: 1px solid var(--hair);
+    padding-right: 24px;
+  }
+  & .mobile.switcher {
+    display: flex;
+    font-size: 15px;
+    gap: 12px;
+  }
+  & .quick,
+  & .themeButton {
+    font: 13px system-ui;
+    min-height: 30px;
+    height: 30px;
+    width: 44px;
+    border: 1px solid var(--hair);
+    background: var(--glass);
+  }
+  & .demoFlag {
+    font-size: 12px;
+    color: var(--sub);
+  }
+  & .primary {
+    background: var(--button);
+    color: var(--on);
+  }
+  & .primary:hover:enabled {
+    background: var(--button);
+    filter: brightness(1.09);
+  }
+  & header .primary {
+    height: 31px;
+    min-height: 30px;
+    padding: 0 18px;
+  }
+  & .world {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+      radial-gradient(var(--dots) 0.8px, transparent 1px) 0 0/17px 17px,
+      var(--sky);
+  }
+  & .geo,
+  & .geo canvas,
+  & svg.leader {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+  }
+  & .geo canvas {
+    cursor: grab;
+    touch-action: none;
+  }
+  & .geo canvas:active {
+    cursor: grabbing;
+  }
+  & .geo svg.leader {
+    pointer-events: none;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.8;
+    filter: drop-shadow(0 1px 3px var(--studio-canvas));
+  }
+  & .anchor,
+  & .summit {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  & .summit {
+    color: white;
+    font-weight: 600;
+    text-shadow:
+      0 1px 5px #080f21,
+      0 0 10px #000c;
+    transform: translate(-28px, 13px);
+    font-size: 14px;
+  }
+  & .summit svg {
+    height: 15px;
+    vertical-align: middle;
+    margin-right: 6px;
+    fill: #fff;
+  }
+  & .summit small {
+    display: block;
+    margin-left: 23px;
+    font-size: 11px;
+    font-weight: 400;
+  }
+  & .anchor {
+    --dx: -49px;
+    --dy: -57px;
+  }
+  & .pos1,
+  & .pos3 {
+    --dx: 50px;
+    --dy: -52px;
+  }
+  & .anchor:before {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: white;
+    border-radius: 100%;
+    box-shadow:
+      0 0 0 1px #1f254b,
+      0 0 14px #a9adff;
+    transform: translate(-50%, -50%);
+  }
+  & .anchor:after {
+    content: "";
+    position: absolute;
+    width: 1px;
+    background: var(--ink);
+    height: calc(-1 * var(--dy));
+    transform-origin: bottom;
+    bottom: 0;
+    transform: skewX(40deg);
+  }
+  & .anchor:is(.pos1, .pos3):after {
+    transform: skewX(-44deg);
+  }
+  & .anchor button {
+    position: absolute;
+    pointer-events: auto;
+    transform: translate(-100%, -50%);
+    left: var(--dx);
+    top: var(--dy);
+    background: var(--glass);
+    font-size: 13px;
+    border: 1px solid #aab2dca3;
+    border-radius: 7px;
+    height: 34px;
+    padding: 0 13px;
+    gap: 9px;
+    box-shadow: var(--lift);
+  }
+  & .anchor:is(.pos1, .pos3) button {
+    transform: translateY(-50%);
+  }
+  & .anchor.active:after {
+    display: none;
+  }
+  & .anchor.active button {
+    transform: translate(-50%, -100%);
+    top: 0;
+    left: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  & .anchor.active svg {
+    width: 36px;
+    height: 36px;
+    fill: #a5adff;
+    stroke: #292d54;
+    filter: drop-shadow(0 2px 5px #0006);
+  }
+  & .anchor button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  & .rules,
+  & .floating,
+  & .dock,
+  & .geoTools > div,
+  & .geoTools button.north {
+    position: absolute;
+    background: var(--glass);
+    box-shadow: var(--lift);
+    border: 1px solid var(--hair);
+    border-radius: 11px;
+    backdrop-filter: blur(16px);
+  }
+  & .rules {
+    left: 2%;
+    top: 5%;
+    width: clamp(245px, 21vw, 328px);
+    padding: 10px 17px 6px;
+  }
+  & .rules .ruleTitle,
+  & .rules .ruleBody {
+    width: 100%;
+    border-radius: 0;
+    justify-content: space-between;
+    padding: 6px 1px;
+  }
+  & .rules .ruleTitle {
+    border-bottom: 1px solid var(--hair);
+    padding-bottom: 9px;
+    font-size: 15px;
+  }
+  & .rules .ruleTitle svg {
+    height: 15px;
+  }
+  & .rules .ruleBody {
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.85;
+    white-space: pre-line;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    color: var(--studio-reading);
+    margin: 6px 0;
+    padding: 0;
+  }
+  & .ruleBody:hover,
+  & .ruleTitle:hover {
+    background: none;
+    color: var(--accent);
+  }
+  & .shortcuts {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid var(--hair);
+    padding-top: 4px;
+  }
+  & .shortcuts button {
+    font-size: 12px;
+    padding: 5px 2px;
+    color: var(--studio-reading);
+  }
+  & .shortcuts button:hover {
+    color: var(--accent);
+  }
+  & .shortcuts svg {
+    width: 14px;
+    height: 14px;
+  }
+  & .evidence {
+    position: absolute;
+    top: 16.5%;
+    right: 2%;
+    width: clamp(310px, 26.5vw, 450px);
+    background: #f6f7fc;
+    color: #14172a;
+    border-radius: 13px;
+    box-shadow:
+      0 12px 36px #08133733,
+      0 0 0 1px #64709147;
+    padding: 0 14px;
+    animation: appear 0.18s ease-out;
+  }
+  & .evidence img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3/1;
+    object-fit: cover;
+    display: block;
+  }
+  & .evtop,
+  & .evfoot {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 46px;
+  }
+  & .evtop strong {
+    margin-left: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+  }
+  & .evtop button {
+    padding: 4px;
+  }
+  & .evfoot {
+    justify-content: space-between;
+    border-top: 1px solid #1b235626;
+    font-size: 13px;
+  }
+  & .evfoot button {
+    padding: 5px 2px;
+  }
+  & .evfoot a {
+    color: #354390;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+  }
+  & .evidence button:hover {
+    background: #e0e5fa;
+  }
+  & .evidence small {
+    display: block;
+    margin: 8px 0 6px;
+    font-size: 12px;
+    color: #62687e;
+  }
+  & .quotation {
+    line-height: 1.75;
+    margin-bottom: 13px;
+    font-size: 14px;
+    white-space: pre-wrap;
+    overflow: auto;
+    max-height: 22dvh;
+    overflow-wrap: anywhere;
+  }
+  & mark {
+    background: #c7ccff;
+    color: inherit;
+    padding: 1px 2px;
+    border-radius: 3px;
+  }
+  & .dock {
+    display: flex;
+    align-items: center;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 4.2%;
+    width: min(67%, 1040px);
+    padding: 10px 12px;
+    gap: 10px;
+    border-color: color-mix(in srgb, var(--ink) 34%, transparent);
+    z-index: 2;
+  }
+  & .dock textarea {
+    flex: 1;
+    resize: none;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    line-height: 24px;
+    font-size: 16px;
+    field-sizing: content;
+    max-height: 84px;
+    outline: none;
+    color: var(--ink);
+  }
+  & .dock:focus-within {
+    border-color: var(--accent);
+  }
+  & .provider,
+  & .hitcount {
+    border-radius: 0;
+    border-left: 1px solid var(--hair);
+    padding: 2px 9px 2px 15px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  & .provider {
+    max-width: 25%;
+    overflow: hidden;
+    justify-content: start;
+    text-overflow: ellipsis;
+  }
+  & .launch {
+    width: 54px;
+  }
+  & .launch svg {
+    height: 20px;
+    width: 20px;
+  }
+  & .geoTools {
+    position: absolute;
+    right: 2%;
+    bottom: 4%;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  & .geoTools > div,
+  & .geoTools .north {
+    position: relative;
+    display: grid;
+  }
+  & .geoTools > div button {
+    width: 35px;
+    height: 35px;
+  }
+  & .geoTools > div button + button {
+    border-top: 1px solid var(--hair);
+  }
+  & .geoTools button.north {
+    position: relative;
+    display: grid;
+    gap: 1px;
+    border-radius: 100%;
+    height: 55px;
+    width: 55px;
+    font: 11px system-ui;
+    justify-items: center;
+    transform: rotate(var(--bearing, 0rad));
+  }
+  & .north i {
+    background: currentColor;
+    width: 18px;
+    height: 22px;
+    clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%);
+  }
+  & .floating {
+    top: 6%;
+    left: 2%;
+    height: min(56dvh, 645px);
+    width: clamp(400px, 38vw, 660px);
+    max-width: 96%;
+    min-width: min(355px, 95%);
+    min-height: 270px;
+    max-height: calc(100% - 112px);
+    resize: both;
+    z-index: 3;
+    animation: appear 0.18s ease-out;
+  }
+  & .floating.right {
+    left: auto;
+    right: 2%;
+    top: 7%;
+    width: clamp(365px, 33vw, 610px);
+  }
+  & .floating:focus-within {
+    z-index: 5;
+  }
+  & .floating .bar {
+    cursor: move;
+    touch-action: none;
+    user-select: none;
+  }
+  & .floating .bar small {
+    color: var(--sub);
+  }
+  & .floating .bar svg {
+    color: var(--sub);
+  }
+  & .floating footer {
+    height: 55px;
+    gap: 8px;
+    padding: 0 14px;
+    flex: none;
+  }
+  & .floating .scroll {
+    overscroll-behavior: contain;
+  }
+  & .floating.immersive {
+    inset: 2% auto auto 50% !important;
+    transform: translateX(-50%);
+    resize: none;
+    width: min(95%, 1050px) !important;
+    height: 96% !important;
+    max-height: none;
+    animation: none;
+  }
+  & .focus .geo {
+    filter: brightness(0.53);
+    pointer-events: none;
+  }
+  & .focus .geo > *:not(canvas) {
+    visibility: hidden;
+  }
+  & .comparison span[data-sign="+"] {
+    color: var(--accent);
+    background: #7b87ef26;
+  }
+  & .comparison span[data-sign="−"] {
+    text-decoration: line-through;
+    color: #d57980;
+  }
+  & .toast {
+    z-index: 16;
+    bottom: 14%;
+    pointer-events: none;
+  }
+  & .phoneTabs {
+    display: none;
+  }
+  & .flat .anchor,
+  & .flat .leader,
+  & .flat .geoTools,
+  & .flat .summit {
+    display: none;
+  }
+  & .noGl {
+    position: absolute;
+    top: 55%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--sub);
+  }
+}
+[data-theme="light"] .atlas {
+  --glass: #fffffff2;
+  --hair: #38487940;
+  --dots: #4761ba30;
+  --sky: #f7f9ff;
+  --lift: 0 8px 32px #242c571c;
+  --button: #505fd6;
+  --on: #fff;
+}
+@keyframes appear {
+  from {
+    opacity: 0.2;
+    translate: 0 5px;
+  }
+}
+@media (max-width: 1050px) {
+  .training.atlas {
+    & .geoTools {
+      gap: 8px;
+    }
+    & .rules {
+      top: 3%;
+    }
+    & .dock {
+      width: 72%;
+      left: 42%;
+    }
+    & .evidence {
+      top: 22%;
+      width: 292px;
+    }
+    & .provider,
+    & .hitcount {
+      font-size: 12px;
+      padding: 3px 6px;
+    }
+  }
+}
+@media (max-width: 760px) {
+  .training.atlas {
+    & header {
+      padding: 0 10px;
+      gap: 6px;
+      height: 49px;
+    }
+    & header b {
+      font-size: 13px;
+      padding-right: 8px;
+    }
+    & .geo {
+      height: calc(100% - 139px);
+    }
+    & .geo:has(.evidence) {
+      height: calc(100% - 278px);
+    }
+    & .quick {
+      white-space: nowrap;
+    }
+    & .mobile.switcher {
+      padding: 4px;
+      gap: 2px;
+      font-size: 12px;
+    }
+    & header .quick,
+    & header .themeButton {
+      width: 32px;
+      font-size: 11px;
+    }
+    & header .primary {
+      padding: 5px 8px;
+    }
+    & .demoFlag,
+    & .ruleBody,
+    & .rules .ruleBody,
+    & .shortcuts,
+    & .leader,
+    & .anchor:after,
+    & .geoTools > div {
+      display: none;
+    }
+    & .rules {
+      top: 14px;
+      left: 12px;
+      width: 115px;
+      padding: 3px 10px;
+    }
+    & .rules .ruleTitle {
+      border: 0;
+      padding: 4px;
+      font-size: 13px;
+    }
+    & .anchor:not(.active) button {
+      left: 0;
+      top: -22px;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+      padding: 4px;
+      height: 28px;
+      gap: 4px;
+    }
+    & .geoTools {
+      top: 12px;
+      right: 12px;
+      bottom: auto;
+    }
+    & .geoTools button.north {
+      width: 39px;
+      height: 39px;
+      font-size: 9px;
+    }
+    & .north i {
+      height: 14px;
+      width: 12px;
+    }
+    & .evidence {
+      top: auto;
+      right: 12px;
+      left: 12px;
+      width: auto;
+      bottom: -135px;
+      padding: 0 12px;
+    }
+    & .evtop,
+    & .evfoot {
+      min-height: 37px;
+    }
+    & .evidence img {
+      max-height: 78px;
+    }
+    & .quotation {
+      font-size: 13px;
+      max-height: 14dvh;
+      margin-bottom: 6px;
+    }
+    & .dock {
+      left: 12px;
+      right: 12px;
+      transform: none;
+      width: auto;
+      bottom: 52px;
+      padding: 7px;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 4px;
+    }
+    & .dock > button:first-child {
+      display: none;
+    }
+    & .dock textarea {
+      grid-column: 1/-1;
+      font-size: 14px;
+      height: 26px;
+      padding: 0 6px;
+      width: 100%;
+    }
+    & .dock .provider,
+    & .dock .hitcount {
+      max-width: none;
+      border: none;
+    }
+    & .dock .launch {
+      min-height: 28px;
+      padding: 4px;
+    }
+    & .phoneTabs {
+      position: absolute;
+      display: flex;
+      bottom: 5px;
+      width: 100%;
+      justify-content: space-evenly;
+      z-index: 7;
+    }
+    & .phoneTabs button {
+      background: var(--glass);
+      min-width: 20%;
+      border: 1px solid var(--hair);
+    }
+    & .panel.floating,
+    & .panel.floating.immersive {
+      inset: 9px 10px auto !important;
+      width: calc(100% - 20px) !important;
+      height: calc(100% - 65px) !important;
+      max-height: none;
+      resize: none;
+      transform: none;
+    }
+    & .panel.floating.right {
+      height: calc(100% - 151px) !important;
+    }
+    & .floating .bar {
+      cursor: default;
+    }
+    & .floating footer {
+      padding: 0 7px;
+      gap: 2px;
+    }
+    & .floating footer .primary {
+      padding: 6px;
+    }
+    & .code pre,
+    & .code textarea {
+      font-size: 14px;
+    }
+    & .code pre > span:before {
+      line-height: 27.3px;
+    }
+    & .summit {
+      transform: translate(-58px, 14px);
+    }
+    & .toast {
+      bottom: 22%;
+      white-space: nowrap;
+    }
+  }
+}
+@media (max-width: 385px) {
+  .training.atlas header b {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .training.atlas .evidence {
+    top: 6%;
+    bottom: auto;
+    max-height: 60%;
+    overflow: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .training.atlas * {
+    animation: none !important;
+  }
+}
+@media (max-width: 760px) and (max-height: 660px) {
+  .training.atlas .evidence img {
+    display: none;
+  }
+  .training.atlas .geo:has(.evidence) {
+    height: calc(100% - 180px);
+  }
+  .training.atlas .evidence {
+    top: auto;
+    bottom: -35px;
+  }
+}
+@media (max-width: 760px) {
+  .training.atlas .pos2.anchor:not(.active) button {
+    transform: translate(-20%, -50%);
+  }
+  .training.atlas .world:has(.floating.left) .dock {
+    display: none;
+  }
+  .training.atlas .world:has(.floating.right) .floating.left {
+    display: none;
+  }
+  .training.atlas .floating footer span {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  .training.atlas {
+    & .evidence {
+      width: 28%;
+      top: 3%;
+      right: 1.5%;
+      padding: 0 11px;
+    }
+    & .evtop,
+    & .evfoot {
+      min-height: 36px;
+    }
+    & .evidence img {
+      max-height: 76px;
+    }
+    & .quotation {
+      font-size: 12px;
+      line-height: 1.6;
+      margin-bottom: 7px;
+    }
+    & .rules {
+      width: 205px;
+      left: 1.5%;
+      padding: 5px 11px;
+    }
+    & .rules .ruleBody {
+      font-size: 12px;
+      -webkit-line-clamp: 2;
+    }
+    & .shortcuts button {
+      font-size: 11px;
+    }
+    & .anchor.pos0 {
+      --dx: -24px;
+      --dy: -29px;
+    }
+    & .anchor.pos0 button {
+      transform: translate(-21%, -100%);
+    }
+    & .anchor.pos0.active button {
+      transform: translate(-50%, -100%);
+    }
+    & .summit {
+      transform: translate(-63px, 7px);
+    }
+    & .anchor.pos2 {
+      --dx: -21px;
+      --dy: -26px;
+    }
+    & .anchor.pos2:not(.active) button {
+      transform: translate(-44%, -100%);
+    }
+    & .panel.floating {
+      min-width: 320px;
+      width: 44%;
+    }
+    & .panel.floating.left {
+      width: 48%;
+    }
+  }
+}
