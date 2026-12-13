@@ -1,0 +1,306 @@
+.training.atlas {
+  & .provider span,
+  & .compareTabs button {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  & .provider svg {
+    flex-shrink: 0;
+  }
+  & dialog.modelQuick {
+    margin: auto 0 0 auto;
+    inset: auto max(16px, calc(50vw - min(33.5vw, 520px) + 90px))
+      calc(4.2dvh + 78px) auto;
+    width: min(348px, 94vw);
+    padding: 0;
+    max-height: min(66dvh, 560px);
+  }
+  & .modelQuick::backdrop {
+    background: #05091820;
+  }
+  & .quickBody {
+    padding: 14px;
+  }
+  & .quickList,
+  & .catalog,
+  & .idList {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  & .quickList {
+    max-height: 31dvh;
+  }
+  & .quickList button,
+  & .idList button {
+    width: 100%;
+    justify-content: space-between;
+    text-align: left;
+    padding: 9px 10px;
+    overflow-wrap: anywhere;
+  }
+  & .quickList button[aria-pressed="true"],
+  & .idList button[aria-pressed="true"],
+  & .compareTabs button[aria-pressed="true"] {
+    background: var(--studio-selected);
+    color: var(--accent);
+  }
+  & .quickList svg {
+    flex: none;
+  }
+  & .quickList small,
+  & .modelHub small,
+  & .metrics {
+    display: block;
+    color: var(--sub);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    font-weight: 400;
+  }
+  & .quickEnd {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--stroke);
+  }
+  & .quickTop,
+  & .quickEnd,
+  & .switchTop {
+    font-size: 13px;
+  }
+  & .switchTop {
+    margin: 8px 0;
+    color: var(--sub);
+  }
+  & .switchTop button {
+    color: var(--accent);
+  }
+  & .quickBody .wide {
+    width: 100%;
+    margin-top: 10px;
+  }
+  & dialog:has(.modelHub) {
+    width: min(94vw, 570px);
+  }
+  & .modelHub {
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  & .modelHub p {
+    font-size: 12px;
+    color: var(--sub);
+    line-height: 1.75;
+  }
+  & .modelHub p[role="alert"],
+  & .problemText {
+    color: var(--studio-warningText);
+    background: var(--studio-warning);
+    border-radius: 7px;
+    padding: 10px;
+  }
+  & .modelHub fieldset {
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+  }
+  & .modelHub label {
+    margin: 12px 0;
+    min-width: 0;
+  }
+  & .modelHub label.memory {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+  }
+  & .memory input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+  }
+  & .fetchLine {
+    margin: 10px 0;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  & .fetchLine .memory {
+    font-size: 12px;
+  }
+  & .modelHub .catalogTools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  & .catalog {
+    margin: 16px 0 6px;
+    max-height: 35dvh;
+    border: 1px solid var(--stroke);
+    border-radius: 10px;
+  }
+  & .noModel {
+    text-align: center;
+    padding: 26px 14px;
+    background: var(--studio-soft);
+  }
+  & .noModel p {
+    margin: 6px 0 0;
+  }
+  & .catalogRow {
+    padding: 9px 8px;
+    display: grid;
+    align-items: center;
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  & .catalogRow + .catalogRow {
+    border-top: 1px solid var(--stroke);
+  }
+  & .catalogRow .modelIdentity {
+    justify-content: flex-start;
+    text-align: left;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    gap: 9px;
+  }
+  & .modelIdentity[aria-pressed="true"],
+  & .modelStatus {
+    color: var(--accent);
+  }
+  & .radioDot {
+    width: 13px;
+    height: 13px;
+    flex: none;
+    border-radius: 50%;
+    border: 1px solid var(--sub);
+  }
+  & .modelIdentity[aria-pressed="true"] .radioDot {
+    background: var(--accent);
+    border: 3px solid var(--studio-surface);
+    outline: 1px solid var(--accent);
+  }
+  & .catalogRow .tools {
+    display: flex;
+  }
+  & .catalogRow .tools button {
+    color: var(--sub);
+    padding: 6px;
+  }
+  & .catalogRow .tools svg {
+    width: 14px;
+    height: 14px;
+  }
+  & .modelStatus {
+    font-size: 12px;
+  }
+  & .defaultGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  & .defaultGrid input,
+  & .defaultGrid select {
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  & .idList {
+    max-height: 145px;
+    margin: 4px 0 12px;
+    border: 1px solid var(--stroke);
+    border-radius: 7px;
+  }
+  & .idList button {
+    padding: 5px 9px;
+  }
+  & .metrics {
+    margin: 4px 0 8px;
+  }
+  & .floating.right.comparing {
+    width: min(94%, 1160px);
+    height: min(73dvh, 820px);
+    z-index: 6;
+  }
+  & .compareGrid {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 14px;
+  }
+  & .compareGrid > section {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--hair);
+    background: var(--studio-surface);
+    border-radius: 10px;
+    padding: 15px;
+  }
+  & .compareGrid pre {
+    max-height: 36dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  & .compareGrid .row {
+    flex-wrap: wrap;
+  }
+  & .compareTabs {
+    display: none;
+  }
+  & .comparing {
+    container-type: inline-size;
+  }
+  @container (max-width: 815px) {
+    & .compareTabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    & .compareTabs button {
+      display: block;
+      flex: 1;
+    }
+    & .compareGrid section[data-current="false"] {
+      display: none;
+    }
+    & .compareGrid pre {
+      max-height: none;
+    }
+  }
+  @media (max-width: 760px) {
+    & dialog.modelQuick {
+      inset: auto 3vw 155px auto;
+      max-height: calc(100dvh - 175px);
+    }
+    & .dock:has(.modelQuick) {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    & .dock .provider {
+      min-width: 0;
+    }
+    & .compareGrid > section {
+      padding: 11px;
+    }
+  }
+  @media (max-width: 540px) {
+    & dialog:has(.modelHub) {
+      padding: 15px;
+    }
+    & .catalogRow {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    & .catalogRow .modelIdentity {
+      grid-row: span 2;
+    }
+    & .catalogRow .modelStatus {
+      justify-self: end;
+    }
+    & .modelHub .row {
+      flex-wrap: wrap;
+    }
+    & .modelHub .tools button {
+      padding: 7px;
+    }
+    & .modelHub .catalogTools button {
+      padding: 8px;
+    }
+  }
+}

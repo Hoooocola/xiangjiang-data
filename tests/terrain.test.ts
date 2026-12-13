@@ -32,7 +32,12 @@ it("aligns inserted and removed skill lines", () => {
 });
 
 import { readFileSync } from "node:fs";
-import { locate, mountains, type Focus } from "@/src/agent-studio/mountains";
+import {
+  locate,
+  mountains,
+  ranges,
+  type Focus,
+} from "@/src/agent-studio/mountains";
 import { surface } from "@/app/agent-studio/landscape";
 const first: Focus = { id: "dawang", locked: false, message: "" };
 it("resolves submitted names independently of retrieval and preserves follow-ups", () => {
@@ -45,10 +50,11 @@ it("resolves submitted names independently of retrieval and preserves follow-ups
   expect(locate("衡山有哪些入口", first).message).toContain("未匹配");
   expect(locate("昭山", { ...found, locked: true }).id).toBe("yuelu");
 });
-it("loads four distinct surface meshes, aligned to dry land and river masks", () => {
+it("loads eleven distinct surface meshes, aligned to dry land and river masks", () => {
   const heights = mountains.map((id) => {
     const bytes = (ext: string) =>
       readFileSync("public/relief/" + id + "." + ext);
+    expect(locate(ranges[id].name + "的生态约束", first).id).toBe(id);
     const h = bytes("dem"),
       w = bytes("water");
     const map = surface(
@@ -57,11 +63,11 @@ it("loads four distinct surface meshes, aligned to dry land and river masks", ()
       w,
     );
     expect(map.water(map.focusX, 0)).toBe(0);
-    expect(w.includes(255)).toBe(true);
+    expect(w.includes(255)).toBe(id !== "shutang");
     expect(map.altitude(map.focusX, 0)).toBeGreaterThan(2);
     return map.altitude(map.focusX, 0);
   });
-  expect(new Set(heights).size).toBe(4);
+  expect(new Set(heights).size).toBe(11);
 });
 it("does not tag another mountain with Dawang demo content", async () => {
   const data = await demoSession()("resources", {

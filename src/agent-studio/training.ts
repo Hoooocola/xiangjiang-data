@@ -169,6 +169,13 @@ export type Run = {
   note?: string;
   version: string;
   batch?: string;
+  comparison?: string;
+  position?: number;
+  slot?: string;
+  provider?: string;
+  durationMs?: number;
+  tokens?: number;
+  retryOf?: string;
   error?: string;
 };
 export type Version = {

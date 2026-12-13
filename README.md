@@ -19,8 +19,17 @@ Dockerfile 使用单实例，在 /data 挂持久卷，使用 HTTPS。首次对�
 
 本地运行 `npm run dev`，访问 http://127.0.0.1:3000/preview 。演示数据保留在当前页面内存中，刷新重置，不调用外部模型。团队登录仍位于 /agent-studio。两处界面共用地形组件。
 
-- 发送问题时用本地地名表识别岳麓山、鹅羊山、大王山和昭山。无新地名时保留上座山，多个目标时提示手动切换。切换与调试结果独立，检索无结果时保留证据缺口。地形上下文只供画布使用，未改变模型请求和原有检索接口。
+- 发送问题时用本地地名表识别书堂山、麻潭山、谷山、鹅羊山、秀峰山、岳麓山、凤凰山、天马山、狮峰山、大王山和昭山。无新地名时保留上座山，多个目标时提示手动切换。切换与调试结果独立，检索无结果时保留证据缺口。地形上下文只供画布使用，未改变模型请求和原有检索接口。
 - 点击山名或指南针上方的设置按钮，可切换或锁定目标，查看高程来源和显示比例，选择静止、轻动态、完整动态。桌面完整动态模式在收起浮窗、退出输入、关闭证据卡后空闲约 10 秒开始微幅运镜，拖动或缩放接管视角。移动端默认轻动态。跟随减少动效偏好，后台暂停。
 - 资料卡可查看原文、加入规则、编辑保存。⌘K 或 Ctrl+K 打开常用操作。浮动面板可拖动调节，Esc 逐层返回。示例点位与 AI 步道配图用于演示，不属于实测资料。没有坐标的检索结果只列出文本。
-- 地表切片和湘江掩膜共约 565 KB，按山体从本地站点读取并缓存。参见[来源、许可、精度与复现参数](public/relief/README.md)。基于 [Three.js OrbitControls](https://threejs.org/docs/pages/OrbitControls.html) 实时渲染。参考 [scroll-world](https://github.com/oso95/scroll-world) 的连续转场思路，未使用外部视频模型。
-- 本地分支改动范围为训练台前端、演示数据、四山资源与测试。未调整 SQLite 结构、认证或主地图。回退时可切换到地形预览的上一提交 eaad87e。生产构建、类型检查、ESLint、Vitest 和独立 Chrome 预览为验证路径。无付费模型测试。
+- 地表切片和湘江掩膜共约 1.55 MB，按山体从本地站点读取并缓存。参见[来源、许可、精度与复现参数](public/relief/README.md)。基于 [Three.js OrbitControls](https://threejs.org/docs/pages/OrbitControls.html) 实时渲染。参考 [scroll-world](https://github.com/oso95/scroll-world) 的连续转场思路，未使用外部视频模型。
+
+## 个人模型库和对比调试
+
+在团队工作区底部打开模型菜单。添加连接支持 17 个预设和自定义地址。连接可复用，个人和当前 Agent 分别设置单模型默认项。在本机记住配置为可选项，不包含 Key；更换服务商、协议或自定义地址后必须重新提供 Key。请勿把敏感信息放进昵称、模型 ID 或地址。
+
+- 模型列表按需读取，预设可勾选自动获取。部分服务商未提供兼容列表，或需要手输部署 ID。测试连接会发一条短消息，不带团队材料，可能计费。模型必须支持文本对话。温度和 Top P 默认省略，深度思考开关仅用于 DeepSeek。
+- 支持 OpenAI Chat Completions 和 Anthropic Messages。自定义接口必须是可信的公网 HTTPS 域名、默认端口、具备公网 IPv4 解析，不支持跳转或任意鉴权头。转发前校验解析结果并固定连接地址。服务商将收到对应的 Key 和请求内容。参考 [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)、[DeepSeek](https://api-docs.deepseek.com/api/list-models/)、[Claude](https://platform.claude.com/docs/en/api/models/list)、[Gemini](https://ai.google.dev/gemini-api/docs/openai)。无新增 SDK 或代理服务。
+- 对比勾选 2–3 项，确认调用次数与发送范围后执行。同一份草稿下并行提问，等所有请求结束后以同一个 revision 提交，标注逐条独立。单独重试要求原配置和相同草稿，保留原失败记录。多人同时修改时仍执行版本冲突检查，上游已完成的请求仍可能计费。批量评测沿用单模型模式。历史记录新增可选字段，SQLite 无迁移。
+- 地图只显示山名，点击可查看研究类型、建议调查和参考资料。研究线索来自《湘江沿岸十一山研究地图》，不写入知识库或模型上下文。四份既有切片不变。未修改主地图、相机、认证或线上数据。
+- 验收使用独立数据库、模拟接口、Chrome 昼夜和窄屏。运行 npm test、npm run lint、npm run typecheck、npm run build 以及 shasum -a 256 -c public/relief/SHA256SUMS。未逐家验证真实付费账户。回退时重新部署基线 ec67fa2 并保留数据卷，旧界面按单条展示历史。

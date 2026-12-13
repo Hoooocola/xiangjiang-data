@@ -71,8 +71,16 @@ const tabs = ["技能配置", "知识与来源", "评测集", "版本记录"];
 const tabIcons = [SlidersHorizontal, BookOpen, FlaskConical, History];
 const when = (date: string) =>
   new Date(date).toLocaleString("zh-CN", { hour12: false });
-import { PersonalModel } from "./personal-model";
-import type { Personal, Member } from "@/src/agent-studio/personal";
+import {
+  useLibrary,
+  title,
+  host,
+  type Entry,
+  type ModelLibrary,
+} from "./model-library";
+import "./models.css";
+import { PersonalModel, SwitchModel } from "./personal-model";
+import type { Member } from "@/src/agent-studio/personal";
 type Result = { state: Workspace };
 async function request(id: string, body?: object): Promise<Result> {
   const res = await fetch(
@@ -146,7 +154,7 @@ function Training({
     message: "",
   });
   const [load] = useState(() => (demo ? demoSession() : request));
-  const [profile, configure] = useState<Personal | null>(null);
+  const library = useLibrary(user.id);
   const [index, select] = useState(() =>
     user.admin ? 2 : agents.findIndex(([id]) => user.grants.includes(id)),
   );
@@ -252,8 +260,7 @@ function Training({
             mark,
             busy,
             lock,
-            profile,
-            configure,
+            library,
             user,
           }}
           menu={() => setOpen(true)}
@@ -274,13 +281,11 @@ function WorkspaceView({
   busy,
   lock,
   menu,
-  profile,
-  configure,
+  library,
   user,
 }: {
   user: Member;
-  profile: Personal | null;
-  configure: (profile: Personal | null) => void;
+  library: ModelLibrary;
   agent: Agent;
   demo: boolean;
   focus: Focus;
@@ -295,8 +300,21 @@ function WorkspaceView({
 }) {
   const [id, name, summary] = agent;
   const [state, setState] = useState<Workspace>();
-  const model = profile?.model;
-  const mode = profile ? "model" : "local";
+  const [active, selectModels] = useState<string[]>(() => {
+    const initial = library.defaults[id] ?? library.defaults.all;
+    return !demo && initial && initial !== "local" ? [initial] : [];
+  });
+  const [adding, addModel] = useState(false);
+  const profiles = active
+    .map((slot) => library.items.find((item) => item.slot === slot))
+    .filter((item): item is Entry => !!item);
+  const mode = active.length ? "model" : "local";
+  const model =
+    active.length > 1
+      ? active.length + " 个模型对比"
+      : profiles[0]
+        ? title(profiles[0]) + (profiles[0].key ? "" : " · 待填 Key")
+        : "本地检索";
   const [dialog, modal] = useState("");
   const [expanded, expand] = useState(false);
   const [tab, show] = useState(-1);
@@ -427,6 +445,14 @@ function WorkspaceView({
   const current = state;
   const draft = state.draft;
   const run = state.runs.find((r) => r.id === selected);
+  const group = run?.comparison
+    ? state.runs.filter((r) => r.comparison === run.comparison)
+    : [];
+  const replaced = new Set(group.map((r) => r.retryOf));
+  const comparison = group
+    .filter((r) => !replaced.has(r.id))
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  const together = !!run && comparison.length >= 2 && !replaced.has(run.id);
   const batch = state.runs.find((r) => r.batch)?.batch;
   const results = batch ? state.runs.filter((r) => r.batch === batch) : [];
   function change(patch: Partial<Config>) {
@@ -435,21 +461,53 @@ function WorkspaceView({
   }
   function close() {
     modal("");
+    addModel(false);
     fail("");
     edit(-1);
     loadBody("");
     note("");
   }
-  async function send(action: string, extra: object = {}) {
+  async function send(action: string, extra: object = {}, retry?: Run) {
     if (busy) return;
-    if (
-      action === "batch" &&
-      profile &&
-      !confirm(
-        "将使用你的个人 Key 调用 " + draft.cases.length + " 次模型，继续吗？",
+    const choices = retry
+      ? library.items.filter(
+          (p) => p.slot === retry.slot && p.model === retry.mode,
+        )
+      : profiles;
+    const useModels = !!retry || mode === "model";
+    if (["run", "batch"].includes(action) && useModels) {
+      if (
+        choices.length !== (retry ? 1 : active.length) ||
+        choices.some((p) => !p.key)
+      ) {
+        modal("调试设置");
+        fail("请先为选中的模型填写个人 Key。重试需要原模型配置。");
+        return;
+      }
+      if (action === "batch" && choices.length > 1)
+        return fail("批量评测一次使用一个模型，请先从底部选择。");
+      if (
+        (choices.length > 1 || retry || action === "batch") &&
+        !confirm(
+          "将使用个人额度调用 " +
+            (action === "batch" ? draft.cases.length : choices.length) +
+            " 次，可能产生费用。\n" +
+            choices.map((p) => p.model + " · " + host(p)).join("\n") +
+            "\n将发送问题、Skill 和命中资料。继续吗？",
+        )
       )
-    )
-      return;
+        return;
+    }
+    const outgoing = choices.map(
+      ({ slot, endpoint, format, model, key, options }) => ({
+        slot,
+        endpoint,
+        format,
+        model,
+        key,
+        options,
+      }),
+    );
     if (action === "run") {
       const next = locate(
         String((extra as { question: string }).question),
@@ -485,7 +543,13 @@ function WorkspaceView({
             action,
             revision: data.revision,
             ...(["run", "batch"].includes(action)
-              ? { mode, personal: profile ?? undefined }
+              ? {
+                  mode: useModels ? "model" : "local",
+                  ...(outgoing.length > 1
+                    ? { compare: outgoing }
+                    : { personal: outgoing[0] }),
+                  retryOf: retry?.id,
+                }
               : {}),
             ...extra,
           })
@@ -494,11 +558,18 @@ function WorkspaceView({
       }
       if (action === "run") {
         choose(data.runs[0].id);
-        ask("");
+        if (!retry) ask("");
         notify(
-          data.runs[0].error
-            ? "调试失败"
-            : "调试完成 · 命中 " + data.runs[0].hits.length + " 段",
+          choices.length > 1
+            ? "对比完成 · " +
+                data.runs.slice(0, choices.length).filter((r) => !r.error)
+                  .length +
+                "/" +
+                choices.length +
+                " 成功"
+            : data.runs[0].error
+              ? "调试失败"
+              : "调试完成 · 命中 " + data.runs[0].hits.length + " 段",
         );
       } else if (action === "batch") {
         choose(data.runs[0].id);
@@ -683,7 +754,7 @@ function WorkspaceView({
           working={working === "run" || working === "batch" || pulse}
           busy={busy}
         />
-        {tab < 0 && (
+        {tab < 0 && !(together && debug) && (
           <div className="rules">
             <button className="ruleTitle" onClick={() => panel(0)}>
               <strong>研究规则</strong>
@@ -1071,10 +1142,13 @@ function WorkspaceView({
           </Floating>
         )}
         {!expanded && debug && (
-          <Floating side="right">
+          <Floating
+            key={together ? "compare" : "single"}
+            side={together ? "right comparing" : "right"}
+          >
             <div className="bar">
               <Play />
-              <strong>调试预览</strong>
+              <strong>{together ? "模型对比" : "调试预览"}</strong>
               <div className="grow" />
               <button
                 title="执行记录"
@@ -1113,78 +1187,138 @@ function WorkspaceView({
                   </button>
                 </div>
                 <div className="bubble">{run.question}</div>
-                <b>
-                  {run.mode} · {run.version}
-                </b>
-                <pre>{run.error || run.answer}</pre>
-                {run.grade && (
-                  <p>
-                    {run.grade.pass ? "关键词检查通过" : "未通过"}{" "}
-                    {run.grade.missing.length > 0 &&
-                      "缺少 " + run.grade.missing.join("、")}{" "}
-                    {run.grade.violations.length > 0 &&
-                      "命中禁用词 " + run.grade.violations.join("、")}
-                  </p>
-                )}
-                <details>
-                  <summary>命中片段 · {run.hits.length}</summary>
-                  {run.hits.map((hit, i) => (
-                    <article key={i}>
-                      {hit.url ? (
-                        <a target="_blank" rel="noreferrer" href={hit.url}>
-                          {hit.title}
-                        </a>
-                      ) : (
-                        hit.title
-                      )}
-                      <p>{hit.excerpt}</p>
-                      <button className="outline" onClick={() => evidence(i)}>
-                        查看片段 <ArrowUpRight />
+                {together && (
+                  <div className="compareTabs">
+                    {comparison.map((r) => (
+                      <button
+                        key={r.id}
+                        aria-pressed={r.id === selected}
+                        onClick={() => choose(r.id)}
+                      >
+                        {r.mode}
                       </button>
-                    </article>
-                  ))}
-                </details>
-                {run.note && (
-                  <>
-                    <p>标注 · {run.note}</p>
-                    <button
-                      className="outline"
-                      disabled={busy}
-                      onClick={() => applyReview(run)}
-                    >
-                      <Plus />
-                      加入 Skill 草稿
-                    </button>
-                  </>
+                    ))}
+                  </div>
                 )}
-                <div className="row">
-                  <button
-                    disabled={busy}
-                    onClick={() => question(run.question)}
-                  >
-                    <RotateCcw />
-                    重试问题
-                  </button>
-                  {run.error && run.mode !== "本地检索" && (
-                    <button
-                      disabled={busy}
-                      className="outline"
-                      onClick={() => modal("调试设置")}
-                    >
-                      <Settings2 />
-                      检查模型设置
-                    </button>
-                  )}
-                  {!run.error && (
-                    <button
-                      disabled={busy}
-                      className="outline"
-                      onClick={() => modal("人工标注")}
-                    >
-                      <SquarePen />
-                      {run.review || "标注结果"}
-                    </button>
-                  )}
+                <div className={together ? "compareGrid" : "singleResult"}>
+                  {(together ? comparison : [run]).map((run) => (
+                    <section key={run.id} data-current={run.id === selected}>
+                      <b>{run.mode}</b>
+                      <small className="metrics">
+                        {[
+                          run.provider,
+                          run.durationMs !== undefined
+                            ? (run.durationMs / 1000).toFixed(1) + " 秒"
+                            : null,
+                          run.tokens !== undefined
+                            ? run.tokens + " tokens"
+                            : null,
+                          run.version,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                      <pre className={run.error ? "problemText" : ""}>
+                        {run.error || run.answer}
+                      </pre>
+                      {run.grade && (
+                        <p>
+                          {run.grade.pass ? "关键词检查通过" : "未通过"}{" "}
+                          {run.grade.missing.length > 0 &&
+                            "缺少 " + run.grade.missing.join("、")}{" "}
+                          {run.grade.violations.length > 0 &&
+                            "命中禁用词 " + run.grade.violations.join("、")}
+                        </p>
+                      )}
+                      <details>
+                        <summary>命中片段 · {run.hits.length}</summary>
+                        {run.hits.map((hit, i) => (
+                          <article key={i}>
+                            {hit.url ? (
+                              <a
+                                target="_blank"
+                                rel="noreferrer"
+                                href={hit.url}
+                              >
+                                {hit.title}
+                              </a>
+                            ) : (
+                              hit.title
+                            )}
+                            <p>{hit.excerpt}</p>
+                            <button
+                              className="outline"
+                              onClick={() => {
+                                choose(run.id);
+                                evidence(i);
+                              }}
+                            >
+                              查看片段 <ArrowUpRight />
+                            </button>
+                          </article>
+                        ))}
+                      </details>
+                      {run.note && (
+                        <>
+                          <p>标注 · {run.note}</p>
+                          <button
+                            className="outline"
+                            disabled={busy}
+                            onClick={() => applyReview(run)}
+                          >
+                            <Plus />
+                            加入 Skill 草稿
+                          </button>
+                        </>
+                      )}
+                      <div className="row">
+                        {together ? (
+                          run.error && (
+                            <button
+                              disabled={busy}
+                              onClick={() =>
+                                send("run", { question: run.question }, run)
+                              }
+                            >
+                              <RotateCcw />
+                              仅重试此模型
+                            </button>
+                          )
+                        ) : (
+                          <button
+                            disabled={busy}
+                            onClick={() => question(run.question)}
+                          >
+                            <RotateCcw />
+                            重试问题
+                          </button>
+                        )}
+                        {run.error && run.mode !== "本地检索" && (
+                          <button
+                            disabled={busy}
+                            className="outline"
+                            onClick={() => modal("调试设置")}
+                          >
+                            <Settings2 />
+                            检查模型设置
+                          </button>
+                        )}
+                        {!run.error && (
+                          <button
+                            disabled={busy}
+                            className="outline"
+                            onClick={() => {
+                              choose(run.id);
+                              modal("人工标注");
+                            }}
+                          >
+                            <SquarePen />
+                            {run.review || "标注结果"}
+                          </button>
+                        )}
+                      </div>
+                    </section>
+                  ))}
                 </div>
               </div>
             ) : (
@@ -1238,13 +1372,27 @@ function WorkspaceView({
                 }
               }}
             />
-            <button
-              className="provider"
-              title="个人模型"
-              onClick={() => modal("调试设置")}
-            >
-              {model || "本地检索"} <ChevronDown />
-            </button>
+            {demo ? (
+              <button
+                className="provider"
+                title="个人模型"
+                onClick={() => modal("调试设置")}
+              >
+                本地检索 <ChevronDown />
+              </button>
+            ) : (
+              <SwitchModel
+                caption={model}
+                busy={busy}
+                library={library}
+                active={active}
+                select={selectModels}
+                open={(add) => {
+                  addModel(add);
+                  modal("调试设置");
+                }}
+              />
+            )}
             <button
               className="hitcount"
               onClick={() => {
@@ -1297,7 +1445,9 @@ function WorkspaceView({
         onCancel={close}
       >
         <div className="row">
-          <h2 id="studio-dialog-title">{dialog}</h2>
+          <h2 id="studio-dialog-title">
+            {dialog === "调试设置" && !demo ? "个人模型库" : dialog}
+          </h2>
           <button onClick={close} aria-label="关闭">
             <X />
           </button>
@@ -1340,7 +1490,7 @@ function WorkspaceView({
                 {r.question}
                 <small>
                   {r.author || "示例"} · {when(r.date)} · {r.mode} ·{" "}
-                  {r.batch ? "评测" : "调试"} ·{" "}
+                  {r.batch ? "评测" : r.comparison ? "对比" : "调试"} ·{" "}
                   {r.error ? "出错" : r.review || "待标注"}
                 </small>
               </button>
@@ -1355,11 +1505,13 @@ function WorkspaceView({
         )}
         {dialog === "调试设置" && !demo && (
           <PersonalModel
-            profile={profile}
-            apply={(value) => {
-              configure(value);
-              close();
-            }}
+            library={library}
+            agent={id}
+            name={name}
+            active={active}
+            select={selectModels}
+            add={adding}
+            close={close}
           />
         )}
         {dialog === "导入与导出" && (
