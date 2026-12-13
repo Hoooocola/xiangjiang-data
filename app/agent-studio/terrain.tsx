@@ -6,7 +6,6 @@ import {
   Armchair,
   Waves,
   MapPin,
-  Mountain,
   LockKeyhole,
   Unlock,
   SlidersHorizontal,
@@ -174,14 +173,12 @@ export function Terrain({
         <div className="summit" data-anchor="4">
           <button
             className="placeName"
-            title="切换山体与查看地形来源"
+            title={
+              focus.locked ? "已锁定，点击切换或解锁" : "切换山体与查看地形来源"
+            }
             onClick={() => settings.current?.showModal()}
           >
-            <span>
-              <Mountain />
-              {spec.name} {focus.locked && <LockKeyhole />}
-            </span>
-            <small>地表模型 · 约 30 m</small>
+            {spec.name}
           </button>
         </div>
       )}
@@ -200,7 +197,7 @@ export function Terrain({
             <X />
           </button>
         </div>
-        <div className="row placeList">
+        <div className="row placeList mountainGrid" aria-label="十一座研究山体">
           {mountains.map((m) => (
             <button
               key={m}
@@ -258,6 +255,17 @@ export function Terrain({
               : "收起浮窗和证据卡后，空闲 10 秒缓慢环绕。拖动可接管视角。"}
         </p>
         <p className="reducedHint">系统已开启减少动态效果，自动动效已暂停。</p>
+        <details>
+          <summary>研究线索 · {spec.category}</summary>
+          <p>{spec.reason}</p>
+          <p>建议调查　{spec.direction}</p>
+          <p>
+            <a href={spec.source} target="_blank" rel="noreferrer">
+              {spec.name}参考资料
+            </a>
+            　研究建议不参与模型检索。
+          </p>
+        </details>
         <details>
           <summary>数据来源与精度</summary>
           <p>
