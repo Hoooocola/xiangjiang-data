@@ -7,6 +7,9 @@ import {
   Waves,
   MapPin,
   Mountain,
+  LockKeyhole,
+  Unlock,
+  SlidersHorizontal,
   Plus,
   Minus,
   X,
@@ -20,8 +23,18 @@ import { fixtures } from "./demo";
 import type { Run, Config } from "@/src/agent-studio/training";
 import type { mountScene } from "./scene";
 
+import {
+  ranges,
+  mountains,
+  attribution,
+  type Motion,
+  type Focus,
+} from "@/src/agent-studio/mountains";
+const preference = "studio.terrain.motion";
 const symbols = [Landmark, Footprints, Armchair, Waves];
 export function Terrain({
+  focus,
+  setFocus,
   demo,
   run,
   card,
@@ -32,6 +45,8 @@ export function Terrain({
   agent,
   busy,
 }: {
+  focus: Focus;
+  setFocus: (f: Focus) => void;
   demo: boolean;
   run?: Run;
   card: number;
@@ -49,6 +64,19 @@ export function Terrain({
   const [fallback, setFallback] = useState(false);
   const [original, read] = useState("");
   const reading = !!original && original === run?.id + ":" + card;
+  const settings = useRef<HTMLDialogElement>(null);
+  const [failed, failure] = useState("");
+  const [retry, attempt] = useState(0);
+  const [motion, chooseMotion] = useState<Motion>(() => {
+    if (typeof window === "undefined") return "light";
+    try {
+      const value = localStorage.getItem(preference);
+      if (value === "off" || value === "light" || value === "full")
+        return value;
+    } catch {}
+    return matchMedia("(max-width:760px)").matches ? "light" : "full";
+  });
+  const spec = ranges[focus.id];
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let gone = false;
@@ -80,10 +108,30 @@ export function Terrain({
   useEffect(() => {
     api.current?.render();
   });
+  useEffect(() => {
+    api.current?.motion(motion);
+  }, [ready, motion]);
+  useEffect(() => {
+    let live = true;
+    api.current
+      ?.show(focus.id)
+      .then(() => {
+        if (live) failure("");
+      })
+      .catch(() => {
+        if (live) failure(focus.id);
+      });
+    return () => {
+      live = false;
+    };
+  }, [ready, focus.id, retry]);
   const hits = run?.hits ?? [];
   const hit = hits[card];
   const known = (i: number) =>
-    demo && agent === "resources"
+    demo &&
+    agent === "resources" &&
+    focus.id === "dawang" &&
+    failed !== focus.id
       ? fixtures.findIndex(
           (f) =>
             f.title === hits[i]?.title && hits[i]?.excerpt.endsWith(f.excerpt),
@@ -101,21 +149,143 @@ export function Terrain({
     pick(i);
   };
   return (
-    <div className={"geo " + (fallback ? "flat" : "")} ref={container}>
-      <canvas ref={canvas} aria-label="示意地形，拖动旋转，滚轮缩放" />
+    <div
+      className={"geo " + (fallback ? "flat" : "")}
+      data-motion={motion}
+      ref={container}
+    >
+      <canvas
+        ref={canvas}
+        aria-label={spec.name + "周边地形，拖动旋转，滚轮缩放"}
+      />
       {fallback && (
-        <div className="noGl">此设备无法显示三维地形，已切换到资料视图</div>
+        <div className="noGl">
+          {spec.name} · 此设备无法显示三维地形，已切换到资料视图
+        </div>
       )}
       <svg className="leader" aria-hidden>
         <path />
       </svg>
-      <div className="summit" data-anchor="4">
-        <Mountain />
-        {demo && agent === "resources" ? "大王山" : "示意地形"}
-        <small>
-          {demo && agent === "resources" ? "示意地形" : "无实测坐标"}
-        </small>
-      </div>
+      {failed === focus.id ? (
+        <button className="mapRetry" onClick={() => attempt(retry + 1)}>
+          {spec.name}地形加载失败 · 重试
+        </button>
+      ) : (
+        <div className="summit" data-anchor="4">
+          <button
+            className="placeName"
+            title="切换山体与查看地形来源"
+            onClick={() => settings.current?.showModal()}
+          >
+            <span>
+              <Mountain />
+              {spec.name} {focus.locked && <LockKeyhole />}
+            </span>
+            <small>地表模型 · 约 30 m</small>
+          </button>
+        </div>
+      )}
+      {focus.message && (
+        <div className="mountainNote" role="status">
+          {focus.message}
+        </div>
+      )}
+      <dialog aria-label="地形与动效" ref={settings} className="placeSettings">
+        <div className="row">
+          <h2>地形与动效</h2>
+          <button
+            aria-label="关闭地形设置"
+            onClick={() => settings.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        <div className="row placeList">
+          {mountains.map((m) => (
+            <button
+              key={m}
+              aria-pressed={focus.id === m}
+              onClick={() => {
+                setFocus({ ...focus, id: m, message: "" });
+                settings.current?.close();
+              }}
+            >
+              {ranges[m].name}
+            </button>
+          ))}
+        </div>
+        <p>
+          {spec.district}　取景宽约 {spec.span / 1000} km　垂直放大 {spec.scale}{" "}
+          倍
+        </p>
+        <p>
+          当前命中 {hits.length} 段资料，
+          {hits.filter((_, i) => known(i) >= 0).length}{" "}
+          个示例点位。点位位置仅作演示。
+        </p>
+        <button
+          className="outline lockMap"
+          aria-pressed={focus.locked}
+          onClick={() =>
+            setFocus({ ...focus, locked: !focus.locked, message: "" })
+          }
+        >
+          {focus.locked ? <Unlock /> : <LockKeyhole />}
+          {focus.locked ? "解除锁定" : "锁定当前山体"}
+        </button>
+        <h3>待机动效</h3>
+        <div className="row placeList">
+          {(["off", "light", "full"] as const).map((value, i) => (
+            <button
+              key={value}
+              aria-pressed={motion === value}
+              onClick={() => {
+                chooseMotion(value);
+                try {
+                  localStorage.setItem(preference, value);
+                } catch {}
+              }}
+            >
+              {["静止", "轻动态", "完整动态"][i]}
+            </button>
+          ))}
+        </div>
+        <p>
+          {motion === "off"
+            ? "静态展示，保留手动旋转和缩放。"
+            : motion === "light"
+              ? "等高线明暗变化、山脊流光与水面微动。"
+              : "收起浮窗和证据卡后，空闲 10 秒缓慢环绕。拖动可接管视角。"}
+        </p>
+        <p className="reducedHint">系统已开启减少动态效果，自动动效已暂停。</p>
+        <details>
+          <summary>数据来源与精度</summary>
+          <p>
+            山名标示取景区域，不代表实测峰顶或景区边界。高程包含树木和建筑，经过重采样和平滑。水面为示意。
+          </p>
+          <p>
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href="https://registry.opendata.aws/copernicus-dem/"
+            >
+              Copernicus GLO-30 · 2021
+            </a>
+            　约 30 米采样
+          </p>
+          <p>{attribution}</p>
+          <p>
+            湘江岸线{" "}
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href="https://www.openstreetmap.org/copyright"
+            >
+              © OpenStreetMap contributors · ODbL
+            </a>
+          </p>
+        </details>
+      </dialog>
       {hits.map((h, i) => {
         const n = known(i);
         if (n < 0) return null;
@@ -181,7 +351,7 @@ export function Terrain({
             />
           )}
           <small>
-            {active >= 0 ? "示例资料" : "未定位 · 命中片段"}　
+            {active >= 0 ? "示例资料 · 位置示意" : "未定位 · 命中片段"}　
             {String(card + 1).padStart(2, "0")} /{" "}
             {String(hits.length).padStart(2, "0")}
           </small>
@@ -233,6 +403,14 @@ export function Terrain({
           </div>
         </section>
       )}
+      <button
+        title="地形与动效"
+        aria-label="地形与动效"
+        className="geoPrefs"
+        onClick={() => settings.current?.showModal()}
+      >
+        <SlidersHorizontal />
+      </button>
       <div className="geoTools">
         <div>
           <button aria-label="放大地形" onClick={() => api.current?.zoom(1.25)}>

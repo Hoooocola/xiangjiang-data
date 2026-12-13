@@ -867,3 +867,174 @@
     }
   }
 }
+.training.atlas {
+  & .geo[data-loading] :is(.anchor, .summit, .leader),
+  & .geo[data-flying] :is(.anchor, .summit, .leader) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  & .summit,
+  & .anchor,
+  & .leader {
+    transition: opacity 0.3s;
+  }
+  & .geo[data-flying] canvas {
+    cursor: grab;
+  }
+  & .summit {
+    transform: translate(-56px, 8px);
+    z-index: 1;
+  }
+  & .placeName {
+    display: grid;
+    gap: 2px;
+    pointer-events: auto;
+    text-shadow:
+      0 1px 3px #02081b,
+      0 2px 10px #050a26;
+    font-size: 15px;
+    min-width: 112px;
+    line-height: 1.45;
+    border-radius: 9px;
+  }
+  & .placeName:hover {
+    background: #111a3682;
+  }
+  & .summit small {
+    margin: 0;
+    font-size: 11px;
+  }
+  & .summit svg {
+    height: 14px;
+    fill: none;
+  }
+  & .summit svg:first-child {
+    fill: white;
+  }
+  & .geoPrefs {
+    position: absolute;
+    bottom: calc(4% + 84px);
+    right: calc(2% + 75px);
+    width: 37px;
+    height: 36px;
+    background: var(--glass);
+    border: 1px solid var(--hair);
+    box-shadow: var(--lift);
+    border-radius: 10px;
+  }
+  & .geoPrefs:hover {
+    background: var(--studio-hover);
+  }
+  & .placeSettings {
+    padding: 24px;
+    width: min(93vw, 442px);
+  }
+  & .placeList {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--studio-soft);
+    border: 1px solid var(--hair);
+    margin: 10px 0 12px;
+  }
+  & .placeList button {
+    flex: 1;
+    font-size: 13px;
+    padding: 7px 0;
+  }
+  & .placeList button[aria-pressed="true"] {
+    color: var(--on);
+    background: var(--button);
+  }
+  & .placeSettings h3 {
+    font-size: 14px;
+    margin: 20px 0 8px;
+  }
+  & .placeSettings .lockMap {
+    margin-top: 12px;
+  }
+  & .placeSettings details {
+    border-top: 1px solid var(--hair);
+    margin-top: 18px;
+    padding-top: 14px;
+  }
+  & .placeSettings details p {
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  & .placeSettings a {
+    color: var(--accent);
+  }
+  & .mountainNote,
+  & .mapRetry {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--glass);
+    border: 1px solid var(--hair);
+    padding: 7px 14px;
+    border-radius: 15px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  & .geo:has(.mapRetry) canvas {
+    opacity: 0.16;
+  }
+  & .reducedHint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .training.atlas .reducedHint {
+    display: block;
+  }
+  .training.atlas .geo * {
+    transition: none;
+  }
+}
+@media (max-width: 1050px) {
+  .training.atlas .geoPrefs {
+    right: calc(2% + 63px);
+  }
+}
+@media (max-width: 760px) {
+  .training.atlas .geoPrefs {
+    top: 12px;
+    right: 58px;
+  }
+  .training.atlas .mountainNote,
+  .training.atlas .mapRetry {
+    top: 58px;
+  }
+  .training.atlas .placeName {
+    font-size: 13px;
+  }
+  .training.atlas .placeSettings {
+    padding: 16px;
+  }
+}
+[data-theme="light"] .training.atlas .placeName {
+  background: #182450ba;
+  box-shadow: 0 3px 16px #26375724;
+}
+.training.atlas .geo .placeName {
+  padding: 6px 10px;
+}
+.training.atlas .geo .placeName:hover {
+  background: #172345db;
+}
+.training.atlas .geo .summit {
+  pointer-events: auto;
+}
+.training.atlas .geoTools .north {
+  will-change: transform;
+}
+.training.atlas .geo[data-motion="off"] * {
+  transition: none;
+}
+.training.atlas .geo .placeName small {
+  font-variant-numeric: tabular-nums;
+}

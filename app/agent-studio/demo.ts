@@ -69,6 +69,7 @@ function initial(id: string): Workspace {
   return state;
 }
 type Action = {
+  location?: string;
   action?: string;
   config?: Config;
   note?: string;
@@ -118,7 +119,15 @@ export function demoSession() {
           const runs = (
             batch ? state.draft.cases : [{ question: input.question! }]
           ).map((item, i) => {
-            const hits = retrieve(state.draft, item.question);
+            const hits = retrieve(state.draft, item.question).filter(
+              (hit) =>
+                !input.location ||
+                input.location === "dawang" ||
+                !fixtures.some(
+                  (f) =>
+                    f.title === hit.title && hit.excerpt.endsWith(f.excerpt),
+                ),
+            );
             const answer = hits.length
               ? hits.map((h) => h.excerpt).join("\n")
               : "缺口 · 暂无命中资料。";

@@ -40,6 +40,7 @@ import {
   type Workspace,
   type Agent,
 } from "@/src/agent-studio/training";
+import { locate, type Focus } from "@/src/agent-studio/mountains";
 import { Accounts } from "./accounts";
 import { Appearance, ThemeButton } from "./theme";
 import { demoSession } from "./demo";
@@ -139,6 +140,11 @@ function Training({
   demo?: boolean;
   controls: React.ReactNode;
 }) {
+  const [focus, setFocus] = useState<Focus>({
+    id: "dawang",
+    locked: false,
+    message: "",
+  });
   const [load] = useState(() => (demo ? demoSession() : request));
   const [profile, configure] = useState<Personal | null>(null);
   const [index, select] = useState(() =>
@@ -237,6 +243,8 @@ function Training({
           key={agent[0]}
           {...{
             agent,
+            focus,
+            setFocus,
             demo,
             load,
             Icon,
@@ -255,6 +263,8 @@ function Training({
   );
 }
 function WorkspaceView({
+  focus,
+  setFocus,
   demo,
   load,
   agent,
@@ -273,6 +283,8 @@ function WorkspaceView({
   configure: (profile: Personal | null) => void;
   agent: Agent;
   demo: boolean;
+  focus: Focus;
+  setFocus: React.Dispatch<React.SetStateAction<Focus>>;
   load: typeof request;
   Icon: typeof ShieldCheck;
   dirty: boolean;
@@ -289,7 +301,9 @@ function WorkspaceView({
   const [expanded, expand] = useState(false);
   const [tab, show] = useState(-1);
   const [debug, debugging] = useState(false);
-  const [card, pick] = useState(demo && id === "resources" ? 1 : -1);
+  const [card, pick] = useState(
+    demo && id === "resources" && focus.id === "dawang" ? 1 : -1,
+  );
   const [filter, search] = useState("");
   const [undo, backup] = useState<{ before: string; after: string } | null>(
     null,
@@ -309,7 +323,11 @@ function WorkspaceView({
           modal("常用操作");
         } else if (dialog === "常用操作") modal("");
       }
-      if (e.key === "Escape" && !dialog) {
+      if (
+        e.key === "Escape" &&
+        !dialog &&
+        !document.querySelector("dialog[open]")
+      ) {
         if (expanded) expand(false);
         else if (debug) debugging(false);
         else if (tab !== -1) show(-1);
@@ -340,7 +358,9 @@ function WorkspaceView({
   }
 
   const [prompt, ask] = useState(demo ? (agent[6] as string) : "");
-  const [selected, choose] = useState(demo ? "sample" : "");
+  const [selected, choose] = useState(
+    demo && focus.id === "dawang" ? "sample" : "",
+  );
   const [message, notify] = useState("");
   const [error, fail] = useState("");
   const [working, work] = useState("");
@@ -431,6 +451,12 @@ function WorkspaceView({
     )
       return;
     if (action === "run") {
+      const next = locate(
+        String((extra as { question: string }).question),
+        focus,
+      );
+      setFocus(next);
+      if (demo) extra = { ...extra, location: next.id };
       viewRun();
       flash(true);
     }
@@ -497,6 +523,7 @@ function WorkspaceView({
     }
   }
   function selectRun(r: Run) {
+    setFocus(locate(r.question, focus));
     viewRun();
     choose(r.id);
     close();
@@ -641,6 +668,11 @@ function WorkspaceView({
       {!dialog && problem}
       <div className={"world" + (expanded ? " focus" : "")}>
         <Terrain
+          focus={focus}
+          setFocus={(next) => {
+            pick(-1);
+            setFocus(next);
+          }}
           demo={demo}
           agent={id}
           run={run}
