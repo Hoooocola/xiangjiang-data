@@ -6,7 +6,7 @@
 
 使用 Node.js 24，在仓库根目录运行 `npm install` 和 `npm run dev`，打开 http://127.0.0.1:3000/agent-studio 。首次启动仅在自己的本机创建管理员并私下保存登录码。
 
-- 在团队管理中邀请成员并分配方向。发布和切换版本由管理员执行。
+- 在团队管理中邀请成员并分配方向。获授权成员可发布所负责方向，管理员可回退和管理账号。
 - 默认只检索工作区已录入的正文。外部链接用于追溯，命中资料不代表事实已核实。
 - 个人模型由成员自行填写服务商、模型 ID 和自己的 Key。Key 保留在当前页面内存，运行时经服务端转发。模型会收到问题、规则和命中片段。按所用服务商计费。
 - 在独立数据目录中运行测试。执行 `npm test`、`npm run typecheck`、`npm run build` 验证。
@@ -33,3 +33,13 @@ Dockerfile 使用单实例，在 /data 挂持久卷，使用 HTTPS。首次对�
 - 对比勾选 2–3 项，确认调用次数与发送范围后执行。同一份草稿下并行提问，等所有请求结束后以同一个 revision 提交，标注逐条独立。单独重试要求原配置和相同草稿，保留原失败记录。多人同时修改时仍执行版本冲突检查，上游已完成的请求仍可能计费。批量评测沿用单模型模式。历史记录新增可选字段，SQLite 无迁移。
 - 地图只显示山名，点击可查看研究类型、建议调查和参考资料。研究线索来自《湘江沿岸十一山研究地图》，不写入知识库或模型上下文。四份既有切片不变。未修改主地图、相机、认证或线上数据。
 - 验收使用独立数据库、模拟接口、Chrome 昼夜和窄屏。运行 npm test、npm run lint、npm run typecheck、npm run build 以及 shasum -a 256 -c public/relief/SHA256SUMS。未逐家验证真实付费账户。回退时重新部署基线 ec67fa2 并保留数据卷，旧界面按单条展示历史。
+
+## 湘江 2035 用户端
+
+本次联机包使用同一 Railway 服务的 /atlas 和 /atlas-api。训练台入口保持 /agent-studio。部署需在干净暂存目录导出本仓库功能分支，并从湘江地图仓库 codex/atlas-connect 分支运行 node --import tsx user-atlas/build.ts <暂存目录>/public/atlas --connected。确认生成 index.html 已进入上传清单。不要将 .gitignore 中用于本地开发的 /public/atlas/ 排除规则带进暂存目录。
+
+- 保持原单实例、域名与 /data。启动时 scripts/atlas-preflight.mjs 对已有 training.sqlite 做只读校验，首次生成卷内 before-atlas-v1.sqlite 一致性备份。生产卷若缺少原库则拒绝启动。个人账号、登录会话、报告与调查笔记存入独立 atlas.sqlite。回退应用选择先前成功部署，不覆盖当前数据卷。卷内备份不提供异地容灾。
+- 发布动作显式标记 atlas，同事在自己负责的方向确认发布即可供用户端调用。已有团队内部版本保持私密。管理员激活内部版会停止该方向对外服务，已保存的报告保留原有片段。资料为训练台已有的可公开材料，命中不代表核实。
+- 用户个人登录码仅发放一次，务必妥善保管。AI 使用个人模型，限已有预设服务商，规则和命中片段将转发至所选服务，密钥仅在请求中处理。先并行处理五个方向，再运行四个分析方向。缺失版本和无证据不编造结果。追问沿用存档内容。公开研究使用明确授权的初始报告。公开及个人列表展示最近 100 项。调查笔记只供本人查看。情景推演仍为示例。
+- 采用已有 Next.js、Node SQLite 与模型服务，参考 [SQLite 备份](https://nodejs.org/api/sqlite.html#sqlitebackupsourcepath-options)、[Railway 持久卷](https://docs.railway.com/volumes) 和 [OWASP 会话管理](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)。未增加依赖或引入其他模型中转服务。
+- npm test 中 tests/atlas.test.ts 使用独立临时库和模拟模型验证发布权限、旧版隔离、并行、失败分支、追问、公开撤回及个人数据隔离。上线后仅做匿名读取复核，严禁将内部草稿作为探测数据发布。

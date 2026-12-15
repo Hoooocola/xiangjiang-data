@@ -56,6 +56,7 @@ const command = z.object({
   note: z.string().max(1000).default(""),
   runId: z.string().optional(),
   review: z.enum(["通过", "需修正", "优秀"]).optional(),
+  atlas: z.literal(true).optional(),
   version: z.number().optional(),
 });
 function respond(state: Workspace) {
@@ -151,8 +152,12 @@ export async function POST(request: Request) {
   const input = parsed.data;
   if (user.id !== input.account || !hasAccess(user, input.id))
     return error("账号已切换或无权访问该方向，请刷新。", 403);
-  if (!user.admin && ["publish", "activate"].includes(input.action))
-    return error("仅管理员可以发布和回退版本", 403);
+  if (
+    !user.admin &&
+    (input.action === "activate" ||
+      (input.action === "publish" && !input.atlas))
+  )
+    return error("仅管理员可回退或发布团队内部版本", 403);
   if (input.action === "models" || input.action === "probe") {
     const headers = { "Cache-Control": "no-store" };
     try {
@@ -232,6 +237,7 @@ export async function POST(request: Request) {
     state.active = state.versions.length + 1;
     state.versions.unshift({
       id: state.active,
+      atlas: input.atlas,
       config: state.draft,
       date: new Date().toISOString(),
       note: input.note,

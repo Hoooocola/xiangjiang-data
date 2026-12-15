@@ -179,6 +179,7 @@ export type Run = {
   error?: string;
 };
 export type Version = {
+  atlas?: boolean;
   id: number;
   date: string;
   config: Config;

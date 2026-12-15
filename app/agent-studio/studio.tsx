@@ -580,7 +580,7 @@ function WorkspaceView({
             {
               save: "草稿已保存",
               activate: "已切换发布版本",
-              publish: demo ? "示例版本已保存至本页" : "已发布到团队工作区",
+              publish: demo ? "示例版本已保存至本页" : "已同步至湘江 2035",
               review: "标注已保存",
             } as Record<string, string>
           )[action],
@@ -689,12 +689,9 @@ function WorkspaceView({
       },
     ],
     ["切换 Agent", menu],
+    ["发布版本", () => modal("发布版本")],
   ];
-  if (user.admin)
-    actions.push(
-      ["负责人备注", () => modal("工作区设置")],
-      ["发布版本", () => modal("发布版本")],
-    );
+  if (user.admin) actions.push(["负责人备注", () => modal("工作区设置")]);
   const caseItem = draft.cases[editing];
   const material = draft.knowledge[editing];
   return (
@@ -725,16 +722,24 @@ function WorkspaceView({
         >
           ⌘ K
         </button>
-        <ThemeButton />
-        {user.admin && (
-          <button
-            className="primary"
-            disabled={busy}
-            onClick={() => modal("发布版本")}
+        {!demo && (
+          <a
+            href="/atlas"
+            target="_blank"
+            rel="noopener"
+            style={{ color: "inherit", fontSize: 13 }}
           >
-            发布
-          </button>
+            用户端 ↗
+          </a>
         )}
+        <ThemeButton />
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => modal("发布版本")}
+        >
+          发布
+        </button>
       </header>
       {!dialog && problem}
       <div className={"world" + (expanded ? " focus" : "")}>
@@ -1039,7 +1044,9 @@ function WorkspaceView({
                 {tab === 3 && (
                   <>
                     <h2>版本记录</h2>
-                    <p>发布版本供团队调用。调试始终使用草稿。</p>
+                    <p>
+                      调试使用草稿。旧版仅团队可见，重新发布后向用户端开放。
+                    </p>
                     {!state.versions.length && (
                       <div className="empty">尚未发布版本</div>
                     )}
@@ -1047,7 +1054,8 @@ function WorkspaceView({
                       <article key={v.id}>
                         <div className="row">
                           <b>
-                            v{v.id} {v.id === state.active && " · 当前发布"}
+                            v{v.id} · {v.atlas ? "用户端" : "团队内部"}{" "}
+                            {v.id === state.active && " · 当前发布"}
                           </b>
                           <button
                             disabled={busy}
@@ -1548,7 +1556,7 @@ function WorkspaceView({
                 const get = (field: string) =>
                   String(form.get(field) || "").trim();
                 if (dialog === "发布版本")
-                  return void send("publish", { note: draftNote });
+                  return void send("publish", { note: draftNote, atlas: true });
                 if (dialog === "人工标注")
                   return void send("review", {
                     runId: run?.id,
@@ -1606,7 +1614,7 @@ function WorkspaceView({
                     道题。
                     {demo
                       ? "仅当前预览页有效，刷新后重置。"
-                      : "发布范围为团队工作区。"}
+                      : "发布立即生效。用户可公开检索命中资料，规则及命中片段会发送给用户所选的模型。请确认均可对外提供且不含个人信息、密钥或未授权资料。评测题和调试记录仅团队可见。"}
                   </p>
                   <label>
                     版本说明
