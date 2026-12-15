@@ -132,6 +132,52 @@ it("isolates visitors and authors, snapshots public versions and runs five dimen
     const local = await a.call({ action: "run", ...q });
     await local.text();
     expect(fetchMock).not.toHaveBeenCalled();
+    const directory = {
+      action: "models",
+      connection: { endpoint: personal.endpoint, key: personal.key },
+    };
+    expect((await http(directory)).status).toBe(401);
+    expect(
+      (
+        await a.call({
+          ...directory,
+          connection: {
+            ...directory.connection,
+            endpoint: "https://untrusted.example",
+          },
+        })
+      ).status,
+    ).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        data: [
+          { id: "deepseek-flash" },
+          { id: "deepseek-flash" },
+          { id: "deepseek-v4-pro" },
+          { id: personal.key },
+          { id: "<b>" },
+        ],
+      }),
+    );
+    const directoryResponse = await a.call(directory);
+    expect(directoryResponse.headers.get("cache-control")).toContain(
+      "no-store",
+    );
+    expect(await directoryResponse.json()).toEqual({
+      models: ["deepseek-flash", "deepseek-v4-pro"],
+    });
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe(personal.endpoint + "/models");
+    expect(options.method).toBe("GET");
+    expect(options.body).toBeUndefined();
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ error: { message: personal.key } }, { status: 401 }),
+    );
+    const rejected = await a.call(directory);
+    expect(rejected.status).toBe(502);
+    expect(await rejected.text()).not.toContain(personal.key);
+    fetchMock.mockClear();
     const stream = await a.call({ action: "run", ...q, personal });
     const text = await stream.text();
     expect(text).not.toContain(personal.key);

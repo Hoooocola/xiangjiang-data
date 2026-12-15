@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { allowed, identity } from "@/src/agent-studio/team";
-import { personalSchema, preset, providers } from "@/src/agent-studio/personal";
-import { safeError } from "@/src/agent-studio/model-service";
+import {
+  connectionSchema,
+  personalSchema,
+  preset,
+  providers,
+} from "@/src/agent-studio/personal";
+import { listModels, safeError } from "@/src/agent-studio/model-service";
 import {
   published,
   lookup,
@@ -24,6 +29,12 @@ const scope = {
 };
 const command = z.discriminatedUnion("action", [
   z.object({ action: z.literal("init") }),
+  z.object({
+    action: z.literal("models"),
+    connection: connectionSchema.refine(
+      (p) => !!preset(p.endpoint) && !p.format,
+    ),
+  }),
   z.object({
     action: z.literal("login"),
     code: z.string().trim().min(1).max(100),
@@ -120,6 +131,15 @@ export async function POST(req: Request) {
   if (!account || raw.account !== account.id)
     return fail("请重新登录后操作", 401);
   const owner = account.id;
+  if (input.action === "models") {
+    if (limited("directory:" + owner, 10))
+      return fail("读取过于频繁，请稍后重试", 429);
+    try {
+      return json({ models: await listModels(input.connection, req.signal) });
+    } catch (e) {
+      return fail(safeError(e), 502);
+    }
+  }
   if (input.action === "mine") return json({ items: store.list(owner) });
   if (input.action === "tasks") return json({ surveys: store.surveys(owner) });
   if (input.action === "survey")
