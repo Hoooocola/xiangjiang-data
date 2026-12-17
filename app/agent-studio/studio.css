@@ -1037,3 +1037,10 @@
     padding: 20px;
   }
 }
+.geometry-editor {margin:14px 0;padding:12px;border:1px solid var(--studio-outline);border-radius:10px}
+.geometry-editor summary {cursor:pointer;color:var(--studio-accent)}
+.geometry-editor canvas {position:static;display:block;width:100%;height:auto;aspect-ratio:1;cursor:crosshair;border-radius:8px;touch-action:manipulation}
+.geometry-editor .object-pool {display:grid;gap:3px;max-height:130px;overflow:auto}
+.geometry-editor .object-pool button {font-size:12px;justify-content:flex-start;text-align:left;white-space:normal;height:auto;padding:7px}
+.geometry-editor .row {justify-content:space-between;overflow-wrap:anywhere}
+.geometry-editor p {font-size:12px;margin:8px 0}

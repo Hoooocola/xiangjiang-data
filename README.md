@@ -43,3 +43,11 @@ Dockerfile 使用单实例，在 /data 挂持久卷，使用 HTTPS。首次对�
 - 用户个人登录码仅发放一次，务必妥善保管。AI 使用个人模型，限已有预设服务商，规则和命中片段将转发至所选服务，密钥仅在请求中处理。先并行处理五个方向，再运行四个分析方向。缺失版本和无证据不编造结果。追问沿用存档内容。公开研究使用明确授权的初始报告。公开及个人列表展示最近 100 项。调查笔记只供本人查看。情景推演仍为示例。
 - 采用已有 Next.js、Node SQLite 与模型服务，参考 [SQLite 备份](https://nodejs.org/api/sqlite.html#sqlitebackupsourcepath-options)、[Railway 持久卷](https://docs.railway.com/volumes) 和 [OWASP 会话管理](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)。未增加依赖或引入其他模型中转服务。
 - npm test 中 tests/atlas.test.ts 使用独立临时库和模拟模型验证发布权限、旧版隔离、并行、失败分支、追问、公开撤回及个人数据隔离。上线后仅做匿名读取复核，严禁将内部草稿作为探测数据发布。
+
+## V1.3 空间标注
+
+联机版训练台 codex/studio-spatial-research 配合用户端 codex/atlas-spatial-research 构建。运行用户端 build.ts --connected 后同时带上 public/space 和 public/atlas，两个目录都是本地生成物。发布前检查训练台可加载 /space/catalog.json 和各山图幅。生成物来源与许可见用户端 README。地图来自项目内 OSM、Overture 等现有数据。编辑器遵循 RFC 7946，使用现有依赖。
+
+资料编辑器的空间对象区支持选择已有对象、点线面绘制、单要素 GeoJSON 导入及待核实记录。每份资料最多 12 项。对象以版本快照复用，修改一份资料不会追溯变更其他版本。成员只可复用获授权方向的对外发布对象、当前草稿及公开底图库。编辑后点击添加并关联，再应用到草稿、保存、确认发布。切勿提交敏感坐标。命中时对象的描述、来源、精度和几何都对外提供，转发模型仅附简短地点信息。旧资料不需要数据库迁移。需要回退时切换上一次应用部署并保留卷，旧版会忽略新字段，回退期间暂停编辑含标注资料。
+
+独立临时库检查权限、版本快照和端到端发布。npm test 包含坐标顺序、面闭合与自交、输入范围和模型上下文测试。目录生成后运行全量测试可检查每个内置对象。无真实模型费用。V1.4 空间计算与情景推演未包含。

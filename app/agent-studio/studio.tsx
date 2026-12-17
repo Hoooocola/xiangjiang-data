@@ -1,4 +1,6 @@
 "use client";
+import { GeometryEditor } from "./geometry-editor";
+import type { Spatial } from "@/src/agent-studio/spatial";
 import { useEffect, useState, useRef } from "react";
 import {
   ShieldCheck,
@@ -383,6 +385,7 @@ function WorkspaceView({
   const [error, fail] = useState("");
   const [working, work] = useState("");
   const [editing, edit] = useState(-1);
+  const [objects, setObjects] = useState<Spatial[]>([]);
   const [fileBody, loadBody] = useState("");
   const [draftNote, note] = useState("");
 
@@ -602,6 +605,7 @@ function WorkspaceView({
   }
   function openItem(title: string, i = -1) {
     edit(i);
+    setObjects(draft.knowledge[i]?.objects ?? []);
     loadBody(draft.knowledge[i]?.body || "");
     modal(title);
   }
@@ -943,6 +947,11 @@ function WorkspaceView({
                             <Trash2 />
                           </button>
                         </div>
+                        {m.objects?.length ? (
+                          <p>
+                            空间关联 · {m.objects.map((o) => o.name).join("、")}
+                          </p>
+                        ) : null}
                         {m.url && (
                           <a target="_blank" rel="noreferrer" href={m.url}>
                             {m.url}
@@ -1570,6 +1579,7 @@ function WorkspaceView({
                     title: get("title"),
                     url: get("url"),
                     body: fileBody,
+                    ...(objects.length ? { objects } : {}),
                   };
                   if (!configSchema.safeParse({ ...draft, knowledge }).success)
                     return fail(
@@ -1696,6 +1706,13 @@ function WorkspaceView({
                       onChange={(e) => loadBody(e.target.value)}
                     />
                   </label>
+                  <GeometryEditor
+                    agent={id}
+                    focus={focus.id}
+                    value={objects}
+                    onChange={setObjects}
+                    pool={draft.knowledge.flatMap((m) => m.objects ?? [])}
+                  />
                 </>
               )}
               {dialog === "编辑评测题" && (
