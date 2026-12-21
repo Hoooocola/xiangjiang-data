@@ -11,6 +11,7 @@ import {
   published,
   lookup,
   research,
+  schedule,
   follow,
   type Part,
 } from "@/src/atlas/research";
@@ -176,7 +177,7 @@ export async function POST(req: Request) {
       active.delete(owner);
     }
   }
-  const plan = published();
+  const routed = schedule(published(), input);
   const { question: query, role, places, personal: profile } = input;
   active.add(owner);
   const abort = new AbortController();
@@ -190,14 +191,22 @@ export async function POST(req: Request) {
       };
       try {
         send({
-          plan: plan.map(({ id, name, version }) => ({ id, name, version })),
+          plan: routed.plan.map(({ id, name, version, reason }) => ({
+            id,
+            name,
+            version,
+            reason,
+          })),
+          kind: routed.kind,
+          skipped: routed.skipped,
         });
         const report = await research(
-          plan,
+          routed,
           { question: query, role, places },
           profile,
           signal,
           (part: Part) => send({ part }),
+          (stage: string) => send({ stage }),
         );
         signal.throwIfAborted();
         store.save(owner, report);

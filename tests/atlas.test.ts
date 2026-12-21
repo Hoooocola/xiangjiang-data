@@ -178,15 +178,38 @@ it("isolates visitors and authors, snapshots public versions and runs five dimen
     expect(rejected.status).toBe(502);
     expect(await rejected.text()).not.toContain(personal.key);
     fetchMock.mockClear();
-    const stream = await a.call({ action: "run", ...q, personal });
+    const stream = await a.call({
+      action: "run",
+      ...q,
+      question: "岳麓山规划、交通、资源、商业与游客反馈",
+      personal,
+    });
     const text = await stream.text();
     expect(text).not.toContain(personal.key);
     expect(text).not.toContain("私有草稿");
+    const events = text.trim().split("\n").map((l) => JSON.parse(l));
+    expect(events[0].plan.map((p: { id: string }) => p.id)).toEqual([
+      "constraints",
+      "connectivity",
+      "resources",
+      "business",
+      "feedback",
+      "audit",
+      "gaps",
+    ]);
+    expect(events[0].skipped).toEqual(["产业估值", "空间可视化"]);
+    expect(events.some((e) => e.stage === "editing")).toBe(true);
     const { report } = JSON.parse(text.trim().split("\n").at(-1)!);
     expect(peak).toBe(5);
     expect(fetchMock).toHaveBeenCalledTimes(8);
     expect(report.parts[4].status).toBe("调用失败");
     expect(report.parts[5].status).toBe("已完成");
+    expect(report.kind).toBe("综合");
+    expect(report.brief.source).toBe("本地整理");
+    expect(report.brief.note).toContain("未返回可解析");
+    expect(JSON.parse(String(fetchMock.mock.calls[7][1].body)).max_tokens).toBe(
+      28200,
+    );
     const id = report.id;
     expect((await b.call({ action: "open", id })).status).toBe(404);
     expect(
