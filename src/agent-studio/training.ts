@@ -1,3 +1,4 @@
+import { spatial, type Spatial } from "./spatial";
 import { z } from "zod";
 
 export const agents = [
@@ -107,6 +108,7 @@ const material = z
     title: z.string().trim().min(1).max(120),
     url: z.union([z.literal(""), z.url({ protocol: /^https?$/ })]),
     body: z.string().max(40000),
+    objects: z.array(spatial).max(12).optional(),
   })
   .refine((item) => item.url || item.body.trim());
 export const testCase = z
@@ -155,7 +157,12 @@ ${scope}。
     ],
   };
 }
-export type Hit = { title: string; url: string; excerpt: string };
+export type Hit = {
+  title: string;
+  url: string;
+  excerpt: string;
+  objects?: Spatial[];
+};
 export type Run = {
   author?: string;
   id: string;
@@ -179,6 +186,7 @@ export type Run = {
   error?: string;
 };
 export type Version = {
+  atlas?: boolean;
   id: number;
   date: string;
   config: Config;
@@ -218,16 +226,42 @@ export function retrieve(config: Config, question: string): Hit[] {
   if (!config.retrieval) return [];
   const query = terms(question);
   return config.knowledge
-    .flatMap(({ title, url, body }) =>
+    .flatMap(({ title, url, body, objects }) =>
       (body.match(/[^\n]{1,600}/gu) ?? []).map((excerpt) => {
-        const words = terms(title + " " + excerpt);
+        const words = terms(
+          title +
+            " " +
+            excerpt +
+            " " +
+            (objects || []).map((o) => o.name + " " + o.hill).join(" "),
+        );
         const score = Array.from(query).filter((word) =>
           words.has(word),
         ).length;
-        return { title, url, excerpt, score };
+        return {
+          title,
+          url,
+          excerpt,
+          score,
+          ...(objects?.length ? { objects } : {}),
+        };
       }),
     )
     .filter((hit) => hit.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
+}
+
+// Only send short place references to models. Coordinates stay in the evidence snapshot.
+export function promptHit({ title, url, excerpt, objects }: Hit) {
+  return {
+    title,
+    url,
+    excerpt,
+    places: objects?.map(({ name, hill, precision }) => ({
+      name,
+      hill,
+      precision,
+    })),
+  };
 }

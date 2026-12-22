@@ -180,6 +180,11 @@ export async function listModels(p: Connection, signal: AbortSignal) {
   if (!ids.size) throw new ConnectionError("接口未提供模型列表。");
   return [...ids].sort();
 }
+// Reasoning output counts against the completion cap. OpenAI suggests reserving about 25k tokens.
+// DeepSeek thinks by default unless thinking is disabled. Billing follows actual use.
+export const reasoning = (p: Personal) =>
+  (p.endpoint === "https://api.openai.com/v1" && /^(o\d|gpt-[5-9])/i.test(p.model)) ||
+  (p.endpoint === "https://api.deepseek.com" && p.options?.thinking !== "disabled");
 export function messageBody(p: Personal, system: string, user: string) {
   const anthropic = (p.format ?? protocol(p.endpoint)) === "anthropic";
   const o = p.options ?? {};
@@ -193,8 +198,8 @@ export function messageBody(p: Personal, system: string, user: string) {
     temperature: o.temperature,
     top_p: o.topP,
     ...(p.endpoint === "https://api.openai.com/v1"
-      ? { max_completion_tokens: cap }
-      : { max_tokens: cap }),
+      ? { max_completion_tokens: reasoning(p) ? Math.min(32768, cap + 25000) : cap }
+      : { max_tokens: reasoning(p) ? Math.min(32768, cap + 25000) : cap }),
     ...(p.endpoint === "https://api.deepseek.com" && o.thinking
       ? { thinking: { type: o.thinking } }
       : {}),
@@ -221,8 +226,16 @@ export async function complete(
           .map((v: { text: string }) => v.text)
           .join("\n")
       : result?.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim())
-    throw new ConnectionError("模型未返回文本，请检查接口协议或提高输出上限。");
+  if (typeof answer !== "string" || !answer.trim()) {
+    const cut =
+      result?.choices?.[0]?.finish_reason === "length" ||
+      result?.stop_reason === "max_tokens";
+    throw new ConnectionError(
+      cut
+        ? "模型的推理过程用完了输出上限，没有生成正文。请提高输出上限或换用非推理模型。"
+        : "模型未返回文本，请检查接口协议或提高输出上限。",
+    );
+  }
   const used = result.usage;
   const count = used?.total_tokens ?? used?.input_tokens + used?.output_tokens;
   return {

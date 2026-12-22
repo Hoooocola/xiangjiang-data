@@ -90,7 +90,7 @@ it("stores only non-secret metadata and selects the intended protocol and parame
   ).toMatchObject({
     temperature: 0,
     top_p: 0.6,
-    max_tokens: 360,
+    max_tokens: 25360,
     thinking: { type: "enabled" },
   });
   expect(messageBody(c, "S", "U")).toMatchObject({
@@ -100,6 +100,20 @@ it("stores only non-secret metadata and selects the intended protocol and parame
   expect(
     messageBody({ ...a, endpoint: "https://api.openai.com/v1" }, "S", "U"),
   ).toHaveProperty("max_completion_tokens");
+  const openai = { ...a, endpoint: "https://api.openai.com/v1", options: { maxTokens: 3200 } };
+  expect(messageBody({ ...openai, model: "gpt-6.3-astra" }, "S", "U")).toMatchObject({
+    max_completion_tokens: 28200,
+  });
+  expect(messageBody({ ...openai, model: "gpt-4o" }, "S", "U")).toMatchObject({
+    max_completion_tokens: 3200,
+  });
+  const deepseek = { ...a, endpoint: "https://api.deepseek.com", model: "deepseek-v4-pro" };
+  expect(messageBody({ ...deepseek, options: { maxTokens: 3200 } }, "S", "U")).toMatchObject({
+    max_tokens: 28200,
+  });
+  expect(
+    messageBody({ ...deepseek, options: { maxTokens: 3200, thinking: "disabled" } }, "S", "U"),
+  ).toMatchObject({ max_tokens: 3200 });
   expect(
     personalSchema.safeParse({ ...a, options: { timeout: 9999 } }).success,
   ).toBe(false);

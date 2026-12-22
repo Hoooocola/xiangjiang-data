@@ -6,4 +6,4 @@ RUN npm install --no-audit --no-fund
 COPY . .
 RUN node node_modules/next/dist/bin/next build --webpack
 ENV NODE_ENV=production STUDIO_DATA_DIR=/data
-CMD ["node","node_modules/next/dist/bin/next","start","-H","0.0.0.0"]
+CMD ["sh","-c","node scripts/atlas-preflight.mjs && exec node node_modules/next/dist/bin/next start -H 0.0.0.0"]
