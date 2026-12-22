@@ -17,6 +17,7 @@ import {
 } from "@/src/atlas/research";
 import * as store from "@/src/atlas/store";
 import { planAnalysis } from "@/src/atlas/analysis";
+import { planDesign } from "@/src/atlas/design";
 
 export const runtime = "nodejs";
 const personal = personalSchema.refine(
@@ -63,6 +64,13 @@ const command = z.discriminatedUnion("action", [
     personal: personal.optional(),
   }),
   z.object({ action: z.literal("follow"), id, question, personal }),
+  z.object({
+    action: z.literal("design"),
+    question,
+    places: z.array(z.string().trim().min(1).max(30)).length(1),
+    editing: z.boolean(),
+    personal,
+  }),
   z.object({
     action: z.literal("analyze"),
     question,
@@ -166,6 +174,16 @@ export async function POST(req: Request) {
     )
   )
     return fail("请勿将密钥写入研究问题");
+  if (input.action === "design") {
+    if (limited("design" + owner, 10)) return fail("操作过于频繁，请稍后重试", 429);
+    try {
+      return json(
+        await planDesign(input.question, input.places[0], input.editing, input.personal, req.signal),
+      );
+    } catch (e) {
+      return fail(safeError(e), 502);
+    }
+  }
   if (input.action === "analyze") {
     if (limited("analyze" + owner, 10))
       return fail("操作过于频繁，请稍后重试", 429);

@@ -2,6 +2,7 @@ import Link from "next/link";
 import "./home.css";
 
 export const metadata = {
+  icons: { icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%234830ff' rx='7' width='32' height='32'/%3E%3Cpath d='M5 23L14 8L20 19L23 14L28 23Z' fill='white'/%3E%3C/svg%3E" },
   title: "湘江 2035 · 山地研究平台",
   description: "用可量化、可追溯的指标研究湘江沿岸山体。",
 };
@@ -178,6 +179,7 @@ export default function Home() {
           <div className="hp-actions">
             <a className="hp-btn hp-primary" href="/atlas">进入地图</a>
             <a className="hp-btn" href="#case">看大王山滨江示例</a>
+            <a className="hp-btn" href="/atlas#design">动手推演</a>
           </div>
           <dl className="hp-stats">
             <div><dt>11</dt><dd>座沿江山体三维地形</dd></div>
@@ -234,7 +236,7 @@ export default function Home() {
       <section className="hp-section hp-dark" id="case">
         <p className="hp-kicker">示例 · 大王山滨江片区</p>
         <h2>从数据到设计猜想，再到需要补的证据</h2>
-        <p className="hp-note">每一步都由对应的 Agent 完成。示例由各 Agent 已发布资料的检索结果与平台空间分析工具组合而成；方案自动推演属于下一阶段。</p>
+        <p className="hp-note">本案例由设计者结合 Agent 检索的公开资料和空间分析结果整理。你可以在地图中另建活动节点、调整慢行路径并比较步行时间。</p>
 
         <div className="hp-step">
           <div className="hp-step-head"><span>1</span><h3>基于哪些数据</h3><em>约束 · 资源 · 连接 · 业态 · 反馈 · 产业估值 · 空间分析</em></div>
@@ -254,13 +256,13 @@ export default function Home() {
                 </div>
               </div>
             ))}
-            <p className="hp-src">平台计算：Copernicus GLO-30 高程（约 26 m 栅格）、Overture 路网与建筑、OSM 站点；8 邻域路网步行，道路外按 0.6 倍速度。</p>
+            <p className="hp-src">历史案例保留原图幅站点以便复核。<a href="https://changsha.voc.com.cn/news/202607/33066500.html" target="_blank" rel="noreferrer">新湖南 2026 年 7 月报道植物公园站停运</a>，当前地图计算已排除该站。数据来自 Copernicus GLO-30 高程（约 26 m 栅格）、Overture 路网与建筑、OSM 站点；8 邻域路网步行，道路外按 0.6 倍速度。</p>
           </div>
         </div>
 
         <div className="hp-step">
           <div className="hp-step-head"><span>2</span><h3>发现什么问题（设计猜想）</h3><em>研究规划 · 研究主编</em></div>
-          <blockquote>客流和消费集中在南北向云巴轴上的收费乐园；片区最大的免费公共资源——巴溪洲与滨江——在这条轴的背面，从乐园站步行 37–47 分钟、从山塘片区约 60 分钟，且只有一处过水通道。猜想：游客行程止于收费乐园，周边居民难以便捷使用免费滨江，本地小商户分不到客流外溢。</blockquote>
+          <blockquote>从乐园各站到巴溪洲，模型估算步行需 37–47 分钟。绕行会不会让游客放弃续游、让居民更少使用滨江空间，进而影响本地商户的收入？目前尚缺出行选择与消费数据。</blockquote>
           <table className="hp-table">
             <thead><tr><th>猜想中的主张</th><th>证据支撑</th><th>负责 Agent</th></tr></thead>
             <tbody>
@@ -328,15 +330,16 @@ export default function Home() {
 
       <section className="hp-section" id="limits">
         <p className="hp-kicker">局限</p>
-        <h2>目前做不到的事</h2>
+        <h2>数据与推演的边界</h2>
         <ul className="hp-limits">
           <li><b>不联网检索</b>Agent 只检索训练台已发布的资料，新资料需要先录入并发布。</li>
-          <li><b>方案自动推演</b>本页示例由人组合 Agent 结果完成，自动生成与重算方案在下一阶段。</li>
+          <li><b>推演范围</b>地图可生成节点、慢行路径和体量。桥梁、防洪许可和生态影响仍需专项论证。</li>
           <li><b>情景不是预测</b>估值只展示公式与参数缺口，不给投资判断。</li>
           <li><b>AI 自扩展分析工具</b>已暂缓。</li>
         </ul>
         <div className="hp-actions">
           <a className="hp-btn hp-primary" href="/atlas">进入地图</a>
+          <a className="hp-btn" href="/atlas#design">推演大王山方案</a>
           <Link className="hp-btn" href="/agent-studio">打开训练台</Link>
         </div>
       </section>

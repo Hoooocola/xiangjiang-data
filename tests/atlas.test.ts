@@ -178,6 +178,24 @@ it("isolates visitors and authors, snapshots public versions and runs five dimen
     expect(rejected.status).toBe(502);
     expect(await rejected.text()).not.toContain(personal.key);
     fetchMock.mockClear();
+    const requestPlan = {action:"design", places:["大王山"], question:"用步道连接三个节点", editing:false, personal};
+    expect((await http(requestPlan)).status).toBe(401);
+    expect((await a.call({...requestPlan, places:[]})).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+    const reply = (content: string) => Response.json({choices:[{message:{content}}]});
+    for(const [editing, intent] of [[false,{count:3,waterfront:true,gentle:true}],[true,{node:2,move:"bus",half:true}]] as const){
+      fetchMock.mockResolvedValueOnce(reply(JSON.stringify(intent)));
+      const result=await a.call({...requestPlan,editing,question:editing?"把二号节点移近公交并减半高度":requestPlan.question});
+      expect(result.status).toBe(200);
+      expect(await result.json()).toEqual({intent});
+    }
+    fetchMock.mockResolvedValueOnce(reply('{"coordinates":[1,2]}'));
+    expect(await (await a.call(requestPlan)).json()).toEqual({intent:null});
+    fetchMock.mockResolvedValueOnce(reply('{"steps":[{"tool":"slope","value":15}]}'));
+    const analysis=await a.call({...requestPlan,action:"analyze",question:"筛选坡度 15 度以下场地"});
+    expect((await analysis.json()).steps[0].value).toBe(15);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    fetchMock.mockClear();
     const stream = await a.call({
       action: "run",
       ...q,
