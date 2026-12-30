@@ -16,7 +16,7 @@ import {
   type Part,
 } from "@/src/atlas/research";
 import * as store from "@/src/atlas/store";
-import { planAnalysis } from "@/src/atlas/analysis";
+import { planAnalysis, proposeMethod } from "@/src/atlas/analysis";
 import { planDesign } from "@/src/atlas/design";
 
 export const runtime = "nodejs";
@@ -75,6 +75,13 @@ const command = z.discriminatedUnion("action", [
     action: z.literal("analyze"),
     question,
     places: z.array(z.string().trim().min(1).max(30)).length(1),
+    personal,
+  }),
+  z.object({
+    action: z.literal("evolve"),
+    question,
+    places: z.array(z.string().trim().min(1).max(30)).max(11),
+    methods: z.array(z.string().trim().min(1).max(20)).max(24).default([]),
     personal,
   }),
 ]);
@@ -192,6 +199,23 @@ export async function POST(req: Request) {
         await planAnalysis(
           input.question,
           input.places[0],
+          input.personal,
+          req.signal,
+        ),
+      );
+    } catch (e) {
+      return fail(safeError(e), 502);
+    }
+  }
+  if (input.action === "evolve") {
+    if (limited("evolve" + owner, 10))
+      return fail("操作过于频繁，请稍后重试", 429);
+    try {
+      return json(
+        await proposeMethod(
+          input.question,
+          input.places,
+          input.methods,
           input.personal,
           req.signal,
         ),
