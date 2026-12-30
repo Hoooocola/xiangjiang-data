@@ -194,7 +194,11 @@ it("isolates visitors and authors, snapshots public versions and runs five dimen
     fetchMock.mockResolvedValueOnce(reply('{"steps":[{"tool":"slope","value":15}]}'));
     const analysis=await a.call({...requestPlan,action:"analyze",question:"筛选坡度 15 度以下场地"});
     expect((await analysis.json()).steps[0].value).toBe(15);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    fetchMock.mockResolvedValueOnce(reply('{"name":"安静场地","triggers":["安静"],"steps":[{"tool":"nearest","op":"ge","value":800}]}'));
+    const evolved=await a.call({...requestPlan,action:"evolve",question:"大王山哪里安静",methods:["陡坡保育范围"]});
+    const proposal=(await evolved.json()).proposal;
+    expect(proposal.steps[0]).toMatchObject({tool:"nearest",op:"ge",value:800});
+    expect(fetchMock).toHaveBeenCalledTimes(5);
     fetchMock.mockClear();
     const stream = await a.call({
       action: "run",
