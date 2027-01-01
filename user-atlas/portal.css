@@ -1,0 +1,1137 @@
+#portal {
+  width: min(450px, 94vw);
+  padding: 0 22px 22px;
+  max-height: 85dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  box-shadow: 0 12px 56px var(--shadow);
+  font-size: 14px;
+}
+#portal.dock {
+  position: fixed;
+  inset: calc(var(--head) + 14px) auto auto 14px;
+  z-index: 25;
+  margin: 0;
+  width: min(440px, 42vw);
+  max-height: calc(100dvh - var(--head) - 30px);
+  background: var(--surface);
+  backdrop-filter: blur(22px);
+}
+.studying #home,
+.studying .homeCaption,
+.studying .loc {
+  visibility: hidden;
+}
+#portal .ptop {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+  z-index: 2;
+}
+#portal h2 {
+  font-size: 16px;
+}
+#portal h3 {
+  font-size: 18px;
+  line-height: 1.5;
+  margin: 12px 0;
+}
+#portal p {
+  white-space: pre-wrap;
+  color: var(--reading);
+  line-height: 1.75;
+  margin: 8px 0 12px;
+}
+#portal small {
+  font-size: 12px;
+  color: var(--muted);
+}
+#portal strong + small {
+  margin-left: 12px;
+  color: var(--blue);
+}
+#portal article,
+#portal form {
+  padding: 16px 0 8px;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+#portal button {
+  margin: 4px 6px 4px 0;
+  padding: 8px 12px;
+  background: var(--soft);
+  color: var(--fg);
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#portal .primary {
+  background: var(--active);
+  color: var(--ink);
+}
+#portal .ptop button {
+  font-size: 12px;
+  margin: 0;
+}
+#portal button:hover {
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+#portal details {
+  margin-top: 10px;
+}
+#portal summary {
+  color: var(--blue);
+  cursor: pointer;
+}
+#portal label {
+  color: var(--reading);
+}
+#portal :is(textarea, select, input, code) {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  padding: 11px 12px;
+  background: var(--soft);
+  color: var(--fg);
+  border: 1px solid var(--edge);
+  margin: 6px 0 12px;
+  font: inherit;
+}
+#portal code {
+  user-select: all;
+  font-family: monospace;
+}
+#portal textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+#portal .notice {
+  color: var(--warm);
+}
+#portal[aria-busy] button:not(.geo-link) {
+  opacity: 0.6;
+  cursor: wait;
+}
+#portal[aria-busy] form:after {
+  content: "处理中…";
+  font-size: 13px;
+  color: var(--blue);
+}
+@media (max-width: 760px) {
+  #portal.dock {
+    inset: auto 8px 10px;
+    width: calc(100vw - 16px);
+    max-height: 65dvh;
+  }
+  #portal {
+    padding: 0 15px 16px;
+  }
+  #portal :is(textarea, input, select) {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #portal[open] {
+    animation: none;
+  }
+}
+#portal .model-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#portal [data-read] {
+  font-size: 13px;
+  color: var(--blue);
+  margin: 0;
+  background: none;
+  padding: 5px 0 5px 8px;
+}
+#portal [data-read]:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+#portal #model-info {
+  display: block;
+  margin: -4px 0 16px;
+  color: var(--reading);
+}
+#portal [data-form="config"] select {
+  min-height: 42px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+#portal [data-form="config"] {
+  margin-bottom: 6px;
+}
+.has-research .summit,
+.has-research .pin.hill[aria-pressed="true"] {
+  visibility: hidden !important;
+}
+.research-geometry,
+.research-geometry svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+.research-geometry path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  pointer-events: none;
+  cursor: pointer;
+  filter: drop-shadow(0 0 4px #779bfa70);
+}
+.research-geometry .Polygon {
+  fill: currentColor;
+  fill-opacity: 0.14;
+}
+.research-geometry path.selected {
+  stroke-width: 3;
+  fill-opacity: 0.25;
+}
+.research-geometry path.uncertain {
+  stroke-dasharray: 5 5;
+}
+.research-geometry button {
+  position: absolute;
+  z-index: 4;
+  pointer-events: auto;
+  transform: translate(-50%, calc(-100% - 10px));
+  max-width: 148px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 4px 8px;
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.3;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  box-shadow: 0 3px 12px var(--shadow);
+}
+.research-geometry button:after {
+  position: absolute;
+  content: "";
+  width: 7px;
+  height: 7px;
+  bottom: -14px;
+  left: calc(50% - 3px);
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 0 0 4px #a8c2ff42,
+    0 0 16px currentColor;
+}
+.research-geometry button.compact {
+  font-size: 0;
+  padding: 0;
+  border: 0;
+}
+.research-geometry button.selected {
+  z-index: 5;
+  border-color: currentColor;
+}
+.research-geometry button.selected:after {
+  box-shadow:
+    0 0 0 7px #9cbdff40,
+    0 0 23px 3px #95b1ff;
+}
+.study-strip,
+.object-card {
+  position: absolute;
+  right: var(--pad, 18px);
+  z-index: 9;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: 0 8px 28px var(--shadow);
+  backdrop-filter: blur(18px);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.study-strip {
+  top: 72px;
+  max-width: calc(100% - 24px);
+}
+.strip-line {
+  display: flex;
+  align-items: center;
+  padding: 5px 8px;
+  gap: 6px;
+}
+.strip-line span {
+  font-variant-numeric: tabular-nums;
+  color: var(--reading);
+}
+.study-strip button,
+.object-card button {
+  font-size: 12px;
+  padding: 6px 8px;
+}
+.study-strip button[aria-pressed="true"],
+.study-strip button[aria-expanded="true"] {
+  background: var(--soft);
+  color: var(--blue);
+}
+.study-settings {
+  max-height: 55dvh;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+}
+.study-settings label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+.study-settings input {
+  accent-color: var(--blue);
+  appearance: auto;
+}
+.study-settings small {
+  color: var(--muted);
+  margin-left: auto;
+  max-width: 225px;
+}
+.study-settings i,
+.pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.object-card {
+  width: min(315px, 42vw);
+  bottom: 52px;
+  right: 86px;
+  padding: 15px;
+  overflow: auto;
+  max-height: 42%;
+  overflow-wrap: anywhere;
+}
+.object-card h3 {
+  margin: 5px 0;
+}
+.object-card p {
+  margin: 5px 0 9px;
+  color: var(--reading);
+}
+.object-card small {
+  color: var(--muted);
+}
+.object-card button {
+  color: var(--blue);
+  background: var(--soft);
+  margin: 2px;
+}
+.object-card [data-dismiss] {
+  float: right;
+  font-size: 17px;
+  padding: 1px 8px;
+}
+#portal .geo-link {
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+  margin: 0;
+  display: inline;
+  background: none;
+  border-radius: 2px;
+  color: var(--blue);
+}
+#portal .geo-link.focused,
+#portal .geo-link:hover {
+  background: var(--active);
+  color: var(--ink);
+}
+#portal .spot-list {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 9px 0;
+}
+#portal .spot-list button {
+  border: 1px solid var(--edge);
+  text-decoration: none;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+#portal article[data-state="分析中"] > small {
+  color: var(--blue);
+}
+#portal article[data-state="分析中"] > small:before,
+.pulse {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+  margin-right: 6px;
+}
+.phase-bars {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 18px;
+}
+.phase-bars i {
+  flex: 1;
+  height: 3px;
+  background: var(--edge);
+  border-radius: 4px;
+}
+.phase-bars i:is([data-state="已完成"], [data-state="已命中"]) {
+  background: var(--blue);
+}
+.phase-bars i[data-state="调用失败"] {
+  background: var(--warm);
+}
+.phase-bars i[data-state="分析中"] {
+  background: linear-gradient(95deg, var(--edge), var(--active), var(--edge));
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scanning .research-geometry button:after,
+  .pulse,
+  #portal article[data-state="分析中"] > small:before {
+    animation: beacon 1.7s ease-in-out infinite;
+  }
+  .phase-bars i[data-state="分析中"] {
+    animation: flow 1.7s linear infinite;
+  }
+  .scanning .research-geometry .LineString {
+    stroke-dasharray: 14 6;
+    animation: trace 1.6s linear infinite;
+  }
+  @keyframes beacon {
+    50% {
+      opacity: 0.5;
+      box-shadow: 0 0 0 7px #a8c2ff24;
+    }
+  }
+  @keyframes flow {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes trace {
+    to {
+      stroke-dashoffset: -40;
+    }
+  }
+}
+@media (max-width: 760px) {
+  .study-strip {
+    left: 10px;
+    right: auto;
+    top: 10px;
+    max-width: calc(100% - 67px);
+  }
+  .strip-line {
+    font-size: 11px;
+    gap: 3px;
+    padding: 4px;
+  }
+  .strip-line button {
+    font-size: 11px;
+    padding: 6px 4px;
+  }
+  .study-settings {
+    max-height: 29dvh;
+  }
+  #portal.dock {
+    max-height: 55dvh;
+  }
+  .object-card {
+    right: 10px;
+    bottom: calc(55dvh + 16px);
+    max-height: 24dvh;
+    width: calc(100% - 20px);
+    padding: 10px;
+  }
+  .research-geometry button {
+    font-size: 11px;
+  }
+}
+
+.study-strip [data-count] {
+  padding-left: 5px;
+}
+.study-strip .pulse + span {
+  padding-right: 6px;
+  border-right: 1px solid var(--edge);
+}
+.research-geometry button.compact {
+  min-width: 14px;
+  min-height: 14px;
+  transform: translate(-50%, -50%);
+  background: none;
+  box-shadow: none;
+}
+.research-geometry button.compact:after {
+  bottom: 3px;
+}
+@media (max-width: 760px) {
+  .study-strip {
+    left: 10px;
+    right: auto;
+  }
+  .study-strip [data-count] {
+    padding-left: 0;
+  }
+  .study-strip .pulse {
+    margin-right: 1px;
+  }
+  .research-geometry button {
+    max-width: 90px;
+  }
+}
+.research-geometry button.uncertain:not(.compact) {
+  border-style: dashed;
+}
+
+/* V1.4 unified research report */
+.research-geometry path {
+  filter: drop-shadow(0 0 3px #0008);
+}
+.research-geometry button:after {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, currentColor 26%, transparent),
+    0 0 12px currentColor;
+}
+.research-geometry button.selected:after {
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, currentColor 30%, transparent),
+    0 0 20px 3px currentColor;
+}
+#portal h3 {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--reading);
+  margin: 10px 0 14px;
+}
+#portal strong + small {
+  color: var(--muted);
+}
+#portal summary {
+  color: var(--fg);
+}
+#portal button:hover {
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+#portal .brief {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+#portal .verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+#portal .verdict .kind {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+#portal [data-confidence="较低"],
+#portal [data-confidence="无法判断"] {
+  color: var(--warm);
+}
+#portal .headline {
+  margin: 12px 0 16px;
+  font-size: 21px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--fg);
+  letter-spacing: 0.01em;
+  white-space: normal;
+}
+#portal .brief h4 {
+  margin: 22px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+#portal .brief :is(ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#portal .points {
+  counter-reset: point;
+  border-left: 2px solid var(--accent);
+  padding-left: 14px;
+}
+#portal .points li {
+  counter-increment: point;
+}
+#portal .points p {
+  margin: 4px 0 2px;
+  color: var(--fg);
+}
+#portal .brief li + li {
+  margin-top: 8px;
+}
+#portal .brief section p {
+  margin: 4px 0;
+}
+#portal .gaps li {
+  padding-left: 12px;
+  border-left: 2px solid var(--warm);
+}
+#portal .conflicts li {
+  padding-left: 12px;
+  border-left: 2px solid var(--conflict);
+}
+#portal .gaps p,
+#portal .conflicts p {
+  margin: 0 0 2px;
+}
+#portal button.cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin: 0 4px 0 0;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1;
+  background: var(--soft);
+  color: var(--reading);
+  vertical-align: 1px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+#portal button.cite:hover {
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#portal .uncited {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--warm);
+}
+#portal .places div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+#portal .limits {
+  margin: 14px 0 0;
+  line-height: 1.6;
+}
+#portal .brief-table {
+  overflow-x: auto;
+  margin: 14px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#portal .brief-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+#portal .brief-table :is(th, td) {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  color: var(--reading);
+}
+#portal .brief-table thead th {
+  color: var(--fg);
+  font-weight: 600;
+}
+#portal .brief-table tbody th {
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+#portal .report-actions {
+  margin: 16px 0 4px;
+}
+#portal details.process {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#portal details.process > summary {
+  font-size: 13px;
+  color: var(--muted);
+}
+#portal .reason {
+  display: block;
+  margin: 2px 0 0;
+}
+#portal .flash {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  transition: background 1.2s;
+  border-radius: 6px;
+}
+#portal .stages {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+#portal .stages li {
+  position: relative;
+  padding: 0 0 14px 22px;
+}
+#portal .stages li:before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+}
+#portal .stages li:not(:last-child):after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 19px;
+  bottom: 2px;
+  width: 1px;
+  background: var(--edge);
+}
+#portal .stages li[data-s="skip"]:before {
+  border-style: dashed;
+}
+#portal .stages li[data-s="done"]:before {
+  background: var(--fg);
+  border-color: var(--fg);
+}
+#portal .stages li[data-s="now"]:before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+#portal .stages b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+#portal .stages li:is([data-s="wait"], [data-s="skip"]) b {
+  color: var(--muted);
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #portal .stages li[data-s="now"]:before {
+    animation: beacon 1.7s ease-in-out infinite;
+  }
+}
+@media (max-width: 760px) {
+  #portal .headline {
+    font-size: 18px;
+  }
+}
+/* Delivery 2 · spatial analysis chain */
+.analysis-nodes,
+.analysis-nodes svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+.analysis-nodes line,
+.analysis-nodes polyline {
+  stroke: var(--fg);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+  fill: none;
+}
+.analysis-nodes polyline.chain {
+  stroke: var(--accent-text);
+  stroke-opacity: 0.7;
+  stroke-dasharray: 4 4;
+}
+.analysis-nodes button {
+  position: absolute;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+.analysis-nodes button[data-step] {
+  display: grid;
+  gap: 1px;
+  width: 168px;
+  padding: 6px 9px;
+  text-align: left;
+  color: var(--fg);
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  box-shadow: var(--lift);
+  backdrop-filter: blur(8px);
+  font-size: 12px;
+  line-height: 1.35;
+  z-index: 5;
+}
+.analysis-nodes button[data-step] small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.analysis-nodes button[data-step] span {
+  color: var(--accent-text);
+}
+.analysis-nodes button[data-step].selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), var(--lift);
+}
+.analysis-nodes button[data-step].crowded {
+  opacity: 0.82;
+}
+.analysis-nodes button.patch {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid #fff9;
+  font: 600 12px/20px system-ui, sans-serif;
+  z-index: 4;
+}
+.analysis-nodes button.patch.selected {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.analysis-nodes button.stop {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--fg);
+  border: 1.5px solid var(--bg);
+  z-index: 3;
+}
+.analysis-nodes button.stop:not([data-kind="公交"]) {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.analysis-panel h3 {
+  margin: 8px 0;
+}
+.analysis-report ul,
+.analysis-panel .caveats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.analysis-report button {
+  width: 100%;
+  margin: 3px 0;
+  padding: 7px 9px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: normal;
+}
+.analysis-report button.selected {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.analysis-panel h4 {
+  margin: 16px 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.analysis-chain {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.analysis-chain li {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.analysis-chain li.focus {
+  border-color: var(--accent);
+}
+.analysis-chain li.updated {
+  animation: analysis-flash 0.8s ease-out;
+}
+@keyframes analysis-flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+}
+.analysis-chain li > div {
+  display: grid;
+  gap: 2px;
+}
+.analysis-chain small,
+.analysis-chain p,
+.analysis-panel .caveats li {
+  color: var(--muted);
+  font-size: 12px;
+}
+.analysis-chain b {
+  font-size: 13px;
+  font-weight: 500;
+}
+.analysis-chain label {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.analysis-chain label span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#portal .analysis-chain input[type="range"] {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+}
+#portal .analysis-chain input[type="number"] {
+  flex: none;
+  width: 72px;
+  height: 30px;
+  margin: 0;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+.analysis-chain i {
+  font-style: normal;
+}
+.analysis-chain p {
+  margin: 6px 0 0;
+}
+.analysis-panel .gap {
+  color: var(--warm);
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .analysis-chain li.updated {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .analysis-nodes button[data-step] {
+    width: 128px;
+    font-size: 11px;
+  }
+  .analysis-nodes button[data-step] small {
+    display: none;
+  }
+}
+/* V1.7 · research focus: shorter report, folded detail, sequential reveal */
+#portal .brief .gaps .lead {
+  display: block;
+  margin: -2px 0 6px;
+}
+#portal .conflict-note {
+  margin: 10px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--conflict);
+  font-size: 13px;
+}
+#portal details.more {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#portal details.more > summary,
+#portal details.directions > summary {
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+#portal details.more[open] > summary {
+  margin-bottom: 4px;
+}
+#portal details.directions {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+#portal article.row {
+  padding: 8px 0 4px;
+  margin-top: 4px;
+}
+#portal article.row details > summary {
+  font-size: 12px;
+  color: var(--muted);
+}
+#portal article.row .hit {
+  font-size: 13px;
+}
+#portal .stages .live {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--accent-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .research-geometry button.fresh {
+    animation: lit 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .research-geometry button.fresh:after {
+    animation: ripple 1.6s ease-out backwards;
+    animation-delay: inherit;
+  }
+  .research-geometry path.fresh {
+    animation: lit 0.9s ease-out backwards;
+  }
+  #portal .stages .live {
+    animation: beacon 1.7s ease-in-out infinite;
+  }
+  @keyframes lit {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes ripple {
+    0% {
+      box-shadow:
+        0 0 0 0 #8b7dffcc,
+        0 0 16px currentColor;
+    }
+    100% {
+      box-shadow:
+        0 0 0 18px #8b7dff00,
+        0 0 16px currentColor;
+    }
+  }
+}
+/* 原 M7 · 方法组合与验证 */
+#portal .method-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0;
+}
+#portal .method-steps span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+  color: var(--fg);
+}
+#portal .method-steps i {
+  font-style: normal;
+  color: var(--muted);
+}
+#portal .method-panel h4 {
+  margin: 18px 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+#portal .method-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#portal .method-checks li {
+  position: relative;
+  padding: 6px 0 6px 24px;
+}
+#portal .method-checks li:before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 12px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+}
+#portal .method-checks li[data-s="now"]:before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+#portal .method-checks li[data-s="pass"]:before {
+  content: "✓";
+  width: auto;
+  height: auto;
+  border: 0;
+  top: 5px;
+  left: 2px;
+  font-size: 13px;
+  color: var(--accent-text);
+}
+#portal .method-checks li[data-s="fail"]:before {
+  content: "×";
+  width: auto;
+  height: auto;
+  border: 0;
+  top: 4px;
+  left: 3px;
+  font-size: 14px;
+  color: var(--warm);
+}
+#portal .method-checks b {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+#portal .method-checks li[data-s="wait"] b {
+  color: var(--muted);
+}
+#portal .method-checks small {
+  display: block;
+}
+#portal .method-result .ok {
+  color: var(--accent-text);
+}
+#portal details.library {
+  margin-top: 10px;
+}
+#portal details.library > summary {
+  font-size: 13px;
+  color: var(--muted);
+}
+#portal .method-item {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+#portal .method-item b,
+#portal .method-item small {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #portal .method-checks li[data-s="now"]:before {
+    animation: beacon 1.2s ease-in-out infinite;
+  }
+}
