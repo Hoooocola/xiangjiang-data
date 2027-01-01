@@ -1,6 +1,15 @@
-# 湘江数据代理训练台
+# 湘江 2035 · 山地研究平台
 
-独立 Next.js 训练台，支持 9 个专业 Agent 的规则、知识库、评测、调试和发布管理。使用 Node.js 24 与 SQLite。仓库只含程序、示例模板和测试。
+一个 Next.js 应用，包含两个前端和一个后端，部署为同一个 Railway 服务。使用 Node.js 24 与 SQLite。
+
+| 部分 | 网址 | 代码 |
+|---|---|---|
+| 首页 | `/` | `app/page.tsx`、`app/home-terrain.tsx` |
+| 用户端地图（提问、报告、空间分析、方案推演） | `/atlas` | `user-atlas/`，由 `npm run build:atlas` 打包为 `public/atlas/index.html` |
+| 训练台（9 个专业 Agent 的规则、知识库、评测、发布） | `/agent-studio` | `app/agent-studio`、`src/agent-studio` |
+| 后端接口（研究、账号、报告、分析、方法提案） | `/atlas-api`、`/agent-studio/api` | `app/atlas-api`、`src/atlas`、`src/agent-studio` |
+
+用户端地图于 2026-12-31 从私有仓库 Hoooocola/xiangjiang-2035 迁入（来源提交 2f9e332，V1.7），此后只在本仓库开发。`user-atlas/data/` 是打包所需的 OSM 与 Overture 数据，许可见该目录的 README。`public/atlas/` 与 `public/space/` 是生成物，不提交。
 
 ## 本地启动
 
@@ -9,6 +18,7 @@
 - 在团队管理中邀请成员并分配方向。获授权成员可发布所负责方向，管理员可回退和管理账号。
 - 默认只检索工作区已录入的正文。外部链接用于追溯，命中资料不代表事实已核实。
 - 个人模型由成员自行填写服务商、模型 ID 和自己的 Key。Key 保留在当前页面内存，运行时经服务端转发。模型会收到问题、规则和命中片段。按所用服务商计费。
+- 用户端地图：运行 `npm run build:atlas` 生成 `public/atlas/index.html` 后，`npm run dev` 即可打开 http://127.0.0.1:3000/atlas 。修改 `user-atlas/` 后需重新生成。
 - 在独立数据目录中运行测试。执行 `npm test`、`npm run typecheck`、`npm run build` 验证。
 
 ## 部署
@@ -36,7 +46,7 @@ Dockerfile 使用单实例，在 /data 挂持久卷，使用 HTTPS。首次对�
 
 ## 湘江 2035 用户端
 
-本次联机包使用同一 Railway 服务的 /atlas 和 /atlas-api。训练台入口保持 /agent-studio。部署需在干净暂存目录导出本仓库功能分支，并从湘江地图仓库 codex/atlas-connect 分支运行 node --import tsx user-atlas/build.ts <暂存目录>/public/atlas --connected。确认生成 index.html 已进入上传清单。不要将 .gitignore 中用于本地开发的 /public/atlas/ 排除规则带进暂存目录。
+同一 Railway 服务提供 /atlas 和 /atlas-api，训练台入口保持 /agent-studio。Dockerfile 在构建时运行 user-atlas/build.ts 生成 /atlas 与 /space，部署无需另一个仓库。用 Railway CLI 直接上传本地目录时，加 --no-gitignore 或先运行 npm run build:atlas 均可；镜像构建会重新生成。以下各节记录迁入前的历史，其中“地图仓库某分支”的说法指迁入前的来源。
 
 - 保持原单实例、域名与 /data。启动时 scripts/atlas-preflight.mjs 对已有 training.sqlite 做只读校验，首次生成卷内 before-atlas-v1.sqlite 一致性备份。生产卷若缺少原库则拒绝启动。个人账号、登录会话、报告与调查笔记存入独立 atlas.sqlite。回退应用选择先前成功部署，不覆盖当前数据卷。卷内备份不提供异地容灾。
 - 发布动作显式标记 atlas，同事在自己负责的方向确认发布即可供用户端调用。已有团队内部版本保持私密。管理员激活内部版会停止该方向对外服务，已保存的报告保留原有片段。资料为训练台已有的可公开材料，命中不代表核实。

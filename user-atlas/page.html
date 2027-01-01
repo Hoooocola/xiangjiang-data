@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN" data-start="1"><head><link rel="icon" href="data:,">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>湘江 2035 · 空间研究</title>
+<meta name="description" content="在湘江十一山地图上体验一次从选址到情景推演的研究。"><style>/*style*/</style></head>
+<body>
+<header><button class="brand" data-go="1">湘江 <em>2035</em></button><nav><button data-go="1" class="here" aria-current="page">空间探索</button><button data-action="public">公开研究</button><button data-action="tasks">调查任务</button></nav>
+<div class="end"><button id="help" title="设计预览与快捷键" data-action="help">设计预览</button><button data-action="theme" title="切换昼夜" aria-label="切换昼夜" id="theme"></button><button class="mine" aria-label="我的研究" data-action="mine"><i data-i="FolderClosed"></i>我的研究</button><button class="avatar" data-action="profile" aria-label="研究身份">江</button></div></header>
+<main>
+<div class="map" id="map"><canvas aria-label="湘江三维地形"></canvas><div class="shade"></div><div class="labels"></div>
+<div class="loc hud"><button data-go="1"><i data-i="ArrowLeft"></i>湘江全域</button><i data-i="ChevronRight"></i><strong id="place">鹅羊山</strong></div>
+<div class="homeCaption"><span>长沙 · 湘潭</span><b>湘江沿岸十一山</b></div>
+<div id="home">
+<h1>关于湘江，你想了解什么？</h1>
+<form id="question"><textarea aria-label="研究问题" placeholder="输入研究问题…" maxlength="480" rows="1">鹅羊山适合建设面向年轻人的户外活动空间吗？</textarea><div class="line"><button type="button" data-action="pick" aria-haspopup="dialog"><i data-i="MapPin"></i><span id="where">鹅羊山</span><i data-i="ChevronDown"></i></button><button type="button" data-action="profile"><i data-i="ScanSearch"></i><span id="who">设计研究</span><i data-i="ChevronDown"></i></button><div class="grow"></div><button type="button" data-action="sample" class="mode">示例研究</button><button class="send" aria-label="开始研究"><i data-i="ArrowUp"></i></button></div></form><div id="selection" aria-live="polite" hidden></div>
+<div class="suggest"><button data-action="range"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19 10.9 4a1.3 1.3 0 0 1 2.2 0L22 19Z"/><path d="m7.5 10 3 1.5 2-2 3.7 1.2M6 16h12"/></svg>探索一座山</button><button data-action="compare"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m2 12 5-8 5 8M10 9l3-4 6 8M2 19l5-4 5 3 5-3 5 4M2 22h20"/></svg>多山比较</button><button data-go="4"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><path d="M20 9a9 9 0 1 1-5-5M3 14C0 21 14 17 21 10"/></svg>推演未来</button></div>
+</div>
+<div class="mapright"><button id="layers" aria-label="切换图层" data-action="layers"><i data-i="Layers"></i>图层</button><div class="hud" id="mapSwitch"></div></div>
+<div id="mapLegend" class="hud"></div>
+<div id="zoom" class="hud"><button data-action="reset" aria-label="恢复视角"><i class="north"></i></button><button data-action="plus" aria-label="放大"><i data-i="Plus"></i></button><button data-action="minus" aria-label="缩小"><i data-i="Minus"></i></button></div>
+<div class="credits"><div class="scale"><b></b></div><button data-action="sources">© OpenStreetMap · Overture · <span id="credit">Mapzen</span> <i data-i="Info"></i></button></div>
+<div id="tooltip" hidden></div>
+</div>
+<aside><div id="sidehead"></div><div id="scroll"></div><div id="bottom"></div></aside>
+</main>
+<dialog aria-labelledby="heading"><div class="line"><h2 id="heading"></h2><button data-action="x" aria-label="关闭"><i data-i="X"></i></button></div><div id="body"></div></dialog>
+<template id="lic"><p>全域地形基于 Mapzen / Tilezen Terrain Tiles，USGS SRTM / GMTED2010。山体局部地形为 Copernicus GLO-30。地形经重采样、平滑和垂直放大。标注为取景区域，不能据此判断山界。</p><p>河道与洲岛 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>。路网与简化建筑 © Overture Maps Foundation、OpenStreetMap contributors，基于 ODbL 1.0。建筑上下文含 Qian Shi 等，Zenodo 2023，doi:10.5281/zenodo.8174931，CC BY 4.0。</p><p>建筑图层 · 主城区使用 OpenStreetMap 轮廓，外围为 Overture 2026-09-23.1 沿江约 7 公里内的定向包围盒，非完整普查。优先使用标注高度，其次按层数 × 3.2 米推算，缺失时以 12 米示意。外围数据未逐栋标明估算来源。地形与楼高分别夸张显示，不能据此测量楼高、判断权属或许可。<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> · <a href="https://doi.org/10.5281/zenodo.8174931">上游数据</a>。</p><p>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.</p><!--lic--></template><script>/*js*/</script></body></html>

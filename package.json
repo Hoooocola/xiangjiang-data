@@ -20,12 +20,14 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint app src tests"
+    "lint": "eslint app src tests user-atlas",
+    "build:atlas": "node --import tsx user-atlas/build.ts public/atlas --connected"
   },
   "devDependencies": {
     "@types/three": "0.186.0",
     "eslint": "9.39.2",
     "eslint-config-next": "16.3.4",
+    "tsx": "4.23.13",
     "vitest": "5.0.0"
   }
 }
